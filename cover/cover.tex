@@ -28,6 +28,8 @@
 \newcommand{\CoverTitle}{عنوانِ کتاب}
 \newcommand{\CoverSubtitle}{زیرعنوانِ کتاب: یک کتابِ علمی-فنیِ فارسی}
 \newcommand{\CoverAuthor}{نامِ نویسنده}
+% Not edited by hand: tools/build_cover.py sets it for each volume («جلد ۳»).
+\providecommand{\CoverVolume}{}
 % ----------------------------------------------------------------------
 
 \definecolor{ink}{HTML}{0B1F3A}
@@ -72,6 +74,11 @@
   \draw[accent, line width=1.2pt] (3.5,18.75)--(12.5,18.75);
   \node[anchor=north, align=center, text width=14cm, text=soft,
         font=\fontsize{15}{22}\selectfont] at (8,18.4) {\CoverSubtitle};
+
+  % volume label (printed volumes only)
+  \ifx\CoverVolume\empty\else
+    \node[text=gold, font=\fontsize{30}{36}\selectfont\bfseries] at (8,4.4) {\CoverVolume};
+  \fi
 
   % author
   \draw[soft!55, line width=0.8pt] (4.5,3.1)--(11.5,3.1);

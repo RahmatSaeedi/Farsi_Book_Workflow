@@ -2,6 +2,7 @@
 """Build the book cover from cover/cover.tex.
 
     python tools/build_cover.py      # -> cover/cover.pdf (print) + cover/cover.png (web, EPUB)
+                                     #    and cover-volN.pdf/.png, one per volume of the outline
 
 Same pipeline as the figures: LuaLaTeX + babel bidi=basic, then PyMuPDF crops
 the oversized page to the painted area. Both outputs are COMMITTED (unlike the
@@ -41,16 +42,44 @@ def missing() -> bool:
     return not all(os.path.exists(os.path.join(COVER, n)) for n in ("cover.pdf", "cover.png"))
 
 
+def volumes() -> list[int]:
+    """The volume numbers in outline/chapters.yml (none: a one-volume book)."""
+    import yaml
+    path = os.path.join(ROOT, "outline", "chapters.yml")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        return [int(v["n"]) for v in (yaml.safe_load(fh) or {}).get("volumes") or []]
+
+
+def volume_missing(n: int) -> bool:
+    return os.path.exists(os.path.join(COVER, "cover.tex")) and not all(
+        os.path.exists(os.path.join(COVER, f"cover-vol{n}.{e}")) for e in ("pdf", "png"))
+
+
 def main() -> int:
+    vols = volumes()
+    codes = [build()] + ([build(n) for n in vols] if len(vols) > 1 else [])
+    return max(codes)
+
+
+def build(volume: int | None = None) -> int:
+    """The cover of the whole book, or of one volume with its number on it."""
     import numpy as np
     import pymupdf
 
+    name = "cover" if volume is None else f"cover-vol{volume}"
+    source = "cover.tex"
+    if volume is not None:
+        fa = str(volume).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+        source = rf"\def\CoverVolume{{جلد {fa}}}\input{{cover.tex}}"
     tex = os.path.join(COVER, "cover.tex")
     if not os.path.exists(tex):
         print("build_cover: no cover/cover.tex (using cover/cover.pdf + cover.png as they are)")
         return 0
-    pdf = os.path.join(COVER, "cover.pdf")
-    r = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", "cover.tex"],
+    pdf = os.path.join(COVER, name + ".pdf")
+    r = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error",
+                        f"-jobname={name}", source],
                        cwd=COVER, capture_output=True, text=True, errors="replace",
                        env=check_env.tex_env())
     if r.returncode != 0 or not os.path.exists(pdf):
@@ -80,17 +109,17 @@ def main() -> int:
     page = pymupdf.open(pdf)[0]
     zoom = PNG_HEIGHT / page.rect.height
     pm = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False, colorspace=pymupdf.csRGB)
-    png = os.path.join(COVER, "cover.png")
+    png = os.path.join(COVER, name + ".png")
     pm.save(png)
     for ext in ("aux", "log", "out"):
         try:
-            os.remove(os.path.join(COVER, "cover." + ext))
+            os.remove(os.path.join(COVER, f"{name}.{ext}"))
         except OSError:
             pass
-    print(f"build_cover: cover/cover.pdf ({page.rect.width:.0f} x {page.rect.height:.0f} pt), "
-          f"cover/cover.png ({pm.width} x {pm.height} px)")
+    print(f"build_cover: cover/{name}.pdf ({page.rect.width:.0f} x {page.rect.height:.0f} pt), "
+          f"cover/{name}.png ({pm.width} x {pm.height} px)")
     if pm.width * pm.height > MAX_PIXELS:
-        print("build_cover: WARNING cover.png is over 5.6 megapixels (Apple Books rejects it)")
+        print(f"build_cover: WARNING {name}.png is over 5.6 megapixels (Apple Books rejects it)")
         return 1
     return 0
 

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Built by tools/build_app.py, which passes the book's name, version and icon
+       as environment variables. .NET Framework 4.8 is part of Windows 10/11: the
+       package stays small and readers install nothing. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <RootNamespace>StudyGuide</RootNamespace>
+    <AssemblyName Condition="'$(APP_EXE)' != ''">$(APP_EXE)</AssemblyName>
+    <AssemblyTitle>$(APP_NAME)</AssemblyTitle>
+    <Product>$(APP_NAME)</Product>
+    <Version Condition="'$(APP_VERSION)' != ''">$(APP_VERSION)</Version>
+    <ApplicationIcon Condition="'$(APP_ICON)' != ''">$(APP_ICON)</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
+    <!-- makeappx.exe and makepri.exe; nothing of it goes into the app -->
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.756" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

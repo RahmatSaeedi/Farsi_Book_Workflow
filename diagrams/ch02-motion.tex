@@ -1,0 +1,21 @@
+% Chapter 2, lesson 1: displacement against time; the peaks halve every 10 oscillations.
+\input{_preamble}
+\begin{document}
+\babelsublr{\begin{tikzpicture}[>=Stealth, font=\small]
+  \begin{axis}[bookplot, width=130mm, height=66mm,
+      xmin=0, xmax=32, ymin=-90, ymax=100, xtick={0,9.935,19.87,29.806},
+      xticklabels={0,10,20,30}, ytick={-80,-40,0,40,80},
+      xlabel={شمار نوسان‌ها}, ylabel={جابه‌جایی (میلی‌متر)}]
+    \addplot[draw=c1!55, line width=0.5pt] table[col sep=comma, x=t, y=x] {data/ch02-motion.csv};
+    \addplot[s2] table[col sep=comma, x=t, y=env] {data/ch02-motion.csv};
+    \addplot[only marks, mark=*, mark size=2pt, color=c2]
+      coordinates {(0,80) (9.935,40) (19.87,20) (29.806,10)};
+    \node[anchor=west, text=cInk] at (axis cs:0.5,88) {۸۰};
+    \node[anchor=south west, text=cInk] at (axis cs:9.935,41) {۴۰};
+    \node[anchor=south west, text=cInk] at (axis cs:19.87,21) {۲۰};
+    \node[anchor=south west, text=cInk] at (axis cs:29.4,12) {۱۰};
+    \node[anchor=west, text=cInkB, font=\footnotesize] at (axis cs:12.5,66)
+      {دامنه در هر ده نوسان نصف می‌شود};
+  \end{axis}
+\end{tikzpicture}}
+\end{document}

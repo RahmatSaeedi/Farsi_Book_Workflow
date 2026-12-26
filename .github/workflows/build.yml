@@ -3,6 +3,9 @@ name: build-and-deploy
 # Renders the book (HTML + PDF + EPUB + Kindle EPUB), validates the EPUBs and
 # deploys the website to GitHub Pages. This is the Linux version of the recipe
 # in docs/BUILD.md (locally: python tools/build_all.py).
+# For a small book that does NOT commit _book/. A book of thousands of pages takes longer
+# than a GitHub-hosted job may run (6 hours): build it on your computer, commit _book/,
+# and pages.yml publishes it; this workflow then skips itself.
 # The validated toolchain: Quarto + TinyTeX (LuaLaTeX + babel bidi=basic).
 # Vazirmatn fonts are committed under fonts/ and loaded by file, so no system
 # font install is needed. Diagrams are built from TikZ to PDF + SVG by
@@ -15,15 +18,31 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: build
   cancel-in-progress: true
 
 jobs:
+  # Is the built book committed? Then pages.yml publishes it as it is; if not, build.yml renders it.
+  mode:
+    runs-on: ubuntu-latest
+    outputs:
+      committed: ${{ steps.look.outputs.committed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: /_book/index.html
+          sparse-checkout-cone-mode: false
+      - id: look
+        run: |
+          if [ -s _book/index.html ]; then committed=true; else committed=false; fi
+          echo "committed=$committed" >> "$GITHUB_OUTPUT"
+          echo "::notice::_book/ committed: $committed"
+
   build:
+    needs: mode
+    if: needs.mode.outputs.committed != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -146,10 +165,16 @@ jobs:
       - name: Check the built figures
         run: python tools/check_diagrams.py
 
-      # If the book uses outline/chapters.yml, the chapter list in _quarto.yml
-      # must match it (someone edited the outline and forgot tools/gen_stubs.py).
-      - name: Check the chapter list against the outline
-        run: if [ -f outline/chapters.yml ]; then python tools/gen_stubs.py --check; fi
+      # Figures that a chapter uses but nobody built, or that came out empty.
+      - name: Check the figures the chapters use
+        run: python tools/check_figures.py
+
+      # Every source check over the whole book: chapter list against the outline,
+      # labels, coverage, terms, placeholders, ledger, companion tests.
+      - name: Check the sources (whole book)
+        run: |
+          python tools/check_book.py
+          python -m pytest -q tools/tests
 
       # `quarto render` (no --to) builds every configured format: HTML + PDF +
       # EPUB. EPUB is pandoc-only (no LaTeX): RTL via theme/epub.css +
@@ -171,6 +196,10 @@ jobs:
             echo "::endgroup::"
             exit 1
           fi
+
+      # LaTeX only logs a character that no font has; the page simply lacks it.
+      - name: Check for characters lost in print
+        run: python tools/check_glyphs.py index.log
 
       # Fail loudly if the EPUB silently went missing (e.g. format dropped from
       # _quarto.yml): it must ship with the site, not just HTML + PDF.
@@ -209,14 +238,26 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -q "all checks passed" report.txt
 
+      # The same script as pages.yml and GitLab: the book, the privacy page of the Windows app
+      # and its fonts; it also checks the size limits.
+      - name: Assemble the website
+        run: sh site/assemble.sh _site
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: _book
+          path: _site
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

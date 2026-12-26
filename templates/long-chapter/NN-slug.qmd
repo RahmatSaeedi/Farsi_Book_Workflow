@@ -1,0 +1,36 @@
+# «عنوان فصل» {#sec-chNN}
+
+<!--
+  CHAPTER TEMPLATE. Copy this file to chapters/NN-slug.qmd (replace NN everywhere, e.g.
+  07) and the section files to chapters/NN/_NN-a-....qmd. The leading underscore keeps
+  Quarto from rendering a section file as a page of its own.
+  First: outline/readability-standard.md, then the plan (templates/plans/chapter-plan.md).
+  A finished example of this shape: chapters/02-model-chapter.qmd.
+
+  Label rule (lint, the readability report and the volume filter rely on it):
+    lessons   sec-chNN-<letter>-<name>     fixed sections  sec-chNN-<name>
+    figures   fig-chNN-<name>              tables          tbl-chNN-<name>
+    equations eq-chNN-<name>               examples        exm-chNN-<name>
+    exercises exr-chNN-<number>
+  The opening is ONE page: the scene, the question, what you will learn, what to know
+  before. No lists of inputs and no tables before the first idea.
+  tools/check_claims.py fails while a placeholder such as [«term»] is left.
+-->
+
+«صحنه یا معمایی که پرسش فصل را می‌سازد و به یک پرسش می‌رسد. صفحه آخر فصل به همین پرسش، و برای همین کمیت، پاسخ می‌دهد.»
+
+در این فصل یاد می‌گیرید:
+
+- «کاری که خواننده پس از فصل می‌تواند انجام دهد: حساب کند، تشخیص دهد، طراحی کند»
+
+**پیش‌نیاز:** «در یک یا دو سطر؛ با یادآوری کوتاه، نه فقط ارجاع»
+
+## نقشه فصل {#sec-chNN-map}
+
+«حداکثر ۲۰۰ واژه و یک شکل: هر درس به کدام پرسش پاسخ می‌دهد.»
+
+{{< include /chapters/NN/_NN-a-topic.qmd >}}
+
+{{< include /chapters/NN/_NN-m-examples.qmd >}}
+
+{{< include /chapters/NN/_NN-z-closing.qmd >}}

@@ -1,0 +1,17 @@
+ratio of one oscillation          r = 0.9330  (loss 6.70 %)
+logarithmic decrement         delta = 0.06931
+oscillations   amplitude (mm)
+           0        80.00
+           1        74.64
+          10        40.00
+          20        20.00
+          30        10.00
+          40         5.00
+          60         1.25
+          63         1.02
+          64         0.95
+amplitude 1 mm after 63.22 oscillations
+period T = 0.9935 s; 64 oscillations take 63.6 s
+with a vane (half in 2): r = 0.7071, 1 mm after 12.64; 13 take 12.9 s
+vane amplitude after 12 and 13: 1.25 and 0.88 mm
+damping coefficient c = 0.1395 kg/s; with the vane 0.697 kg/s, 4.99 times

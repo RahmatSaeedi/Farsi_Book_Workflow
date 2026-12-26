@@ -1,10 +1,14 @@
 # Everything listed here is generated or personal and is rebuilt by the tools;
 # docs/BUILD.md section 7 lists what recreates each entry.
 
-# Quarto build outputs. Never commit these: _book/ is ~400 MB (the Kindle
-# Previewer .kpf alone is ~260 MB, over GitHub's 100 MB per-file limit, so a
-# push containing it is rejected), and CI rebuilds and deploys them anyway.
+# Quarto build outputs. A small book leaves _book/ out: build.yml renders it online.
+# A LARGE book commits it, because rendering takes longer than a CI job may run and the
+# website is published from the committed files (docs/BUILD.md, section 8). Then replace
+# the line /_book/ by the two lines below it, and also
+# remove the "#" before !/_book/**/*.html further down. Single files must stay under 100 MB.
 /_book/
+#/_book/**/*.kpf
+#/_book/kindle-preview/
 /_site/
 /.quarto/
 # left behind only if tools/build_all.py / check_env.py is interrupted mid-probe
@@ -36,6 +40,9 @@ CLAUDE.local.md
 !_extensions/**/*.html
 # theme/*.html are source includes (e.g. mathjax-config.html), not rendered output:
 !theme/*.html
+# the privacy page of the Windows app, published with the website:
+!/site/*.html
+#!/_book/**/*.html
 
 # Smoke-test render artifacts (the source smoke-test.qmd is tracked)
 /smoke-test.pdf
@@ -94,3 +101,21 @@ desktop.ini
 .idea/
 
 **/*.quarto_ipynb
+
+# Drafts and volume editions (tools/draft.py, tools/build_volume.py) and their
+# scratch profiles: rebuilt on demand, never committed.
+/_draft/
+/_volumes/
+/theme/label-numbers.json
+/_quarto-draft.yml
+/_quarto-vol.yml
+# Copies of drafts and LaTeX logs kept by the tools, the render lock, the retired copy
+/_drafts/
+/.render.lock
+/_first-draft/
+/.pytest_cache/
+
+# The Windows app edition (tools/build_app.py) and its compiler output
+/_app/
+/app/shell/bin/
+/app/shell/obj/

@@ -1,0 +1,29 @@
+# =====================================================================
+#  WORD LISTS read by tools/check_terms.py.
+#  Rule: outline/readability-standard.md, section 4 "The exact word".
+#
+#    word   regular expression of the expression (matched from the start of a word)
+#    term   what to write instead
+#    ok     optional: near this expression the use is correct
+#
+#  words  nicknames that took the place of a technical term. An ERROR in a sentence
+#         that is read alone (heading, key idea, question, caption, table, summary).
+#         They belong to ONE subject: start your own list. Every language review
+#         ends with the nicknames it found; add them here.
+#  traps  expressions that a Persian reader can misread in any subject. Reported
+#         everywhere, to be judged one by one.
+#  A new row: run it on the WHOLE book first. A gate that flags good text is ignored.
+# =====================================================================
+words:
+  # examples from three subjects; replace them by your own
+  - {word: "سرنوشت", term: "the name of the process or result, e.g. نوع برهم‌کنش"}
+  - {word: "دستورپخت", term: "فرمول؛ روش", ok: "آشپزی|غذا"}
+  - {word: "می‌میرد|می‌میرند|مردن نوسان", term: "میرا می‌شود؛ واپاشی می‌کند", ok: "بیمار|جانور|یاخته|سلول"}
+  - {word: "می‌بلعد|می‌خورد(?! به)", term: "جذب می‌کند", ok: "برمی‌خورد|بر می‌خورد|شکست می‌خورد|به چشم می‌خورد|غذا|پیوند می‌خورد"}
+  - {word: "پاکت موج‌ها|چتر نوسان", term: "پوش (envelope)"}
+
+traps:
+  - {word: "نه (?:درصد|برابر|ماه|روز|سال|ساعت|دقیقه|ثانیه|متر|سانتی‌متر|میلی‌متر|درجه|مرتبه|بار|گام|مرحله|نمونه)(?![\\u0600-\\u06FF])", term: "«۹» as a digit: «نه» also means not", ok: "(?:، |؛ |که |و |یا |است |بود )نه (?:درصد|برابر|ماه|روز|سال|ساعت|دقیقه|ثانیه|متر|سانتی‌متر|میلی‌متر|درجه|مرتبه|بار|گام|مرحله|نمونه)"}
+  - {word: "(?:دو|سه|چهار|پنج|شش|هفت|هشت|ده|صد|[۰-۹]+) برابر (?:کمتر|کوچک‌تر|کوتاه‌تر|سبک‌تر|ضعیف‌تر|کندتر)", term: "a fraction: «یک‌چهارم»"}
+  - {word: "به توان [۰-۹]", term: "«به نمای …» for an exponent: «توان» is also power"}
+  - {word: "پریود|فرکانس(?!‌سنج)|رزونانس", term: "دوره؛ بسامد؛ تشدید (keep one form: glossary)"}

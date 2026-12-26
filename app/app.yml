@@ -1,0 +1,28 @@
+# =====================================================================
+#  The Windows app edition (tools/build_app.py).          EDIT THIS FILE
+#  How to publish: docs/WINDOWS-APP.md
+# =====================================================================
+
+# Shown in the Start menu and the Store. Empty = the title in _quarto.yml.
+name: ""
+description: "راهنمای مطالعه آفلاین: متن کامل کتاب با جست‌وجو، نشانک، یادداشت و پیگیری پیشرفت"
+
+# Three numbers. Raise it for EVERY Store submission; the first may not be 0.
+# (The Store owns the fourth number, so the tool always writes 0 there.)
+version: "1.0.0"
+
+# File name of the program: Latin letters and digits only, unique per book.
+# Readers' notes are stored under this name: never change it after publishing.
+exe: BookStudyGuide
+
+# Copy these three EXACTLY from Partner Center: your app > Product management >
+# Product identity. With the placeholders the app builds and runs, but the
+# Store refuses the package.
+identity_name: "00000Publisher.BookStudyGuide"              # Package/Identity/Name
+publisher: "CN=00000000-0000-0000-0000-000000000000"        # Package/Identity/Publisher
+publisher_display_name: "PUBLISHER NAME"                    # Package/Properties/PublisherDisplayName
+
+# Colour of the icon and of the app's own buttons. For your own icon put a square
+# PNG of at least 512 px at app/icon.png; without it a plain book icon is drawn.
+background: "#0B1F3A"
+accent: "#1B7F8C"

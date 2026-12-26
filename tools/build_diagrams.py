@@ -14,10 +14,16 @@ page does not mirror the geometry. SVGs are emitted as outlined glyphs
 (`text_as_path`), which also avoids browsers re-applying bidi to <text>.
 
 Usage:
-    python tools/build_diagrams.py [GLOB]      # default GLOB='*'
-    python tools/build_diagrams.py '33-*'
+    python tools/build_diagrams.py [GLOB ...]      # default GLOB='*'
+    python tools/build_diagrams.py 'ch33-*' ch34-door
+
+Several patterns build the figures that match any of them; a pattern that matches
+nothing is an error. When lualatex fails the figure is a failure even if an older PDF
+exists: the older PDF and SVG stay as they were and check_figures.py calls them stale.
 """
 import os, sys, glob, fnmatch, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import slots
 
 try:
     import pymupdf as fitz  # PyMuPDF
@@ -48,10 +54,18 @@ if _fonts not in os.environ.get("OSFONTDIR", ""):
 
 def build_one(base):
     """Compile base.tex, crop to content, write tight base.pdf + base.svg."""
+    pdf = os.path.join(DIAG, base + ".pdf")
+    old = (open(pdf, "rb").read(), os.stat(pdf)) if os.path.exists(pdf) else None
     r = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", base + ".tex"],
                        cwd=DIAG, capture_output=True, text=True, errors="replace")
-    pdf = os.path.join(DIAG, base + ".pdf")
-    if not os.path.exists(pdf):
+    fresh = os.path.exists(pdf) and (old is None or os.stat(pdf).st_mtime_ns != old[1].st_mtime_ns)
+    if r.returncode != 0 or not fresh:
+        if old and (fresh or not os.path.exists(pdf)):       # a broken or missing PDF: put the old one back
+            with open(pdf, "wb") as f:
+                f.write(old[0])
+            os.utime(pdf, ns=(old[1].st_atime_ns, old[1].st_mtime_ns))
+        elif fresh:
+            os.remove(pdf)
         # Surface the real LaTeX error (e.g. a missing package on a CI runner)
         # instead of swallowing it — the last lines of lualatex's output say why.
         tail = "\n".join((r.stdout or "").splitlines()[-25:])
@@ -89,24 +103,24 @@ def build_one(base):
 
 
 def main():
-    filt = sys.argv[1] if len(sys.argv) > 1 else "*"
+    filters = sys.argv[1:] or ["*"]
     bases = sorted(os.path.splitext(os.path.basename(f))[0]
                    for f in glob.glob(os.path.join(DIAG, "*.tex"))
                    if not os.path.basename(f).startswith("_"))
-    bases = [b for b in bases if fnmatch.fnmatch(b, filt)]
-    fails = []
+    fails = [(p, "NO SUCH FIGURE") for p in filters if not any(fnmatch.fnmatch(b, p) for b in bases)]
+    bases = [b for b in bases if any(fnmatch.fnmatch(b, p) for p in filters)]
     for i, b in enumerate(bases, 1):
-        st = build_one(b)
+        with slots.slot("figure", slots.FIGURES):
+            st = build_one(b)
         if st != "ok":
             fails.append((b, st))
         print(f"[{i:3d}/{len(bases)}] {b}: {st}")
     # tidy LaTeX intermediates (gitignored anyway)
     for ext in ("aux", "log", "out"):
-        for f in glob.glob(os.path.join(DIAG, "*." + ext)):
-            if not os.path.basename(f).startswith("_"):
-                try: os.remove(f)
-                except OSError: pass
-    print(f"=== {len(bases)} figures built, {len(fails)} failure(s): {fails} ===")
+        for b in bases:                    # only our own: others may be building now
+            try: os.remove(os.path.join(DIAG, b + "." + ext))
+            except OSError: pass
+    print(f"=== {len(bases)} figure(s) tried, {len(fails)} failure(s): {fails} ===")
     sys.exit(1 if fails else 0)
 
 

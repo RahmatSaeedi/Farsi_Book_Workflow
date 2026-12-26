@@ -1,0 +1,31 @@
+# Constants and project values: the only place they are typed. Programs read them with
+# companion/bookdata.py; the text never invents one. The fields are explained there.
+# The four rows below belong to the model chapter (chapters/02): replace them.
+spring_mass:
+  value: 1.0
+  unit: "kg"
+  note: "mass hung on the spring balance of the model chapter"
+  tag: assumed
+  source: "chosen for teaching (A-001)"
+  retrieved: "2026-12-23"
+spring_stiffness:
+  value: 40.0
+  unit: "N/m"
+  note: "stiffness of the spring; gives a period close to one second"
+  tag: assumed
+  source: "chosen for teaching (A-001)"
+  retrieved: "2026-12-23"
+first_amplitude:
+  value: 80.0
+  unit: "mm"
+  note: "amplitude at release, measured from the rest position under the load"
+  tag: assumed
+  source: "chosen for teaching (A-001)"
+  retrieved: "2026-12-23"
+oscillations_to_half:
+  value: 10
+  unit: ""
+  note: "number of oscillations in which the amplitude falls to one half"
+  tag: assumed
+  source: "chosen for teaching (A-001)"
+  retrieved: "2026-12-23"

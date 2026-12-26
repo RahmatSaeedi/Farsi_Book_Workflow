@@ -52,18 +52,19 @@ come out as the sentence you see (§5).
 
 ## 2. What the build produces
 
-Everything lands in `_book/`, which git ignores. File names come from the
+Everything lands in `_book/`, which git ignores (a very large book commits it: §8). File names come from the
 `title:` in `_quarto.yml`, so the PDF and the EPUB of a Persian title have
 Persian names.
 
 | File in `_book/` | What it is | Where it goes |
 |---|---|---|
-| `index.html` + `chapters/`, `site_libs/`, … | the website | GitHub Pages (deployed by CI on every push to `main`) |
+| `index.html` + `chapters/`, `site_libs/`, … | the website | GitHub Pages and, if you want, GitLab Pages, on every push to `main` (§8) |
 | `<title>.pdf` | print / PDF edition, with copyable and searchable Persian text | readers, print |
 | `<title>.epub` | the EPUB 3: MathML equations, vector figures | **Apple Books**, Google Play Books, Kobo, … |
 | `<ascii>-kindle.epub` | Kindle edition (equations as text/PNG, figures as PNG, wrapping code) | **Amazon KDP only** |
 | `<ascii>-kindle-cover.jpg` / `.tif` | Kindle marketing cover, 2560 px high, 300 DPI, sRGB | KDP cover upload |
 | `kindle-preview/*.kpf` | Kindle Previewer's conversion (only with `--kindle-previewer`) | open in Kindle Previewer |
+| `_app/<exe>_<version>.msix` (beside `_book/`; only with `--windows-app`) | the Windows app: an offline study guide | **Microsoft Store**, see [WINDOWS-APP.md](WINDOWS-APP.md) |
 
 The outputs of the sample book are committed in [`examples/`](../examples/), so
 you can compare your first build with them.
@@ -94,6 +95,7 @@ EPUB (the later steps then have nothing to do, so pass `--no-kindle --no-verify`
 | Java | 25 LTS (Temurin JRE, portable in `.tools/`) | runs epubcheck | `python tools/verify_epub.py --install-tools` |
 | epubcheck | 5.4.0 (in `.tools/`) | the validator the stores run | same command |
 | Kindle Previewer | 4.0.4 (optional; Windows/macOS) | Amazon's own conversion check | `winget install Amazon.KindlePreviewer` |
+| .NET SDK | 11.0 (optional; 10 is what setup installs) | the Windows app edition | `winget install Microsoft.DotNet.SDK.10` |
 | Fonts | Vazirmatn (in `fonts/`), Latin Modern (TeX) | body, code, math | nothing to install |
 
 **Not needed:** a system-wide Vazirmatn install, a separate Pandoc (Quarto
@@ -123,7 +125,8 @@ already done.
    Without admin rights pip installs into your user profile.
 6. **Java + epubcheck** with `python tools\verify_epub.py --install-tools`,
    which downloads into `.tools\`.
-7. **Kindle Previewer 4**, only with `-WithKindlePreviewer`.
+7. **Kindle Previewer 4**, only with `-WithKindlePreviewer`; the **.NET SDK**, only
+   with `-WithWindowsApp`.
 8. **Git settings** for this repository: `core.quotepath false`,
    `core.longpaths true`, and your name and email if given.
 9. **Final check** with `python tools\check_env.py`.
@@ -162,11 +165,36 @@ edition is still built and checked with epubcheck and `kindle_audit.py`.
 | `new_figure.py` | starts a figure from `diagrams/figure-template.tex` |
 | `check_diagrams.py` | flags figures that came out blank or uncropped |
 | `build_cover.py` | `cover/cover.tex` → `cover/cover.pdf` + `cover.png` |
-| `gen_stubs.py` | optional: chapter stubs and the chapter list from `outline/chapters.yml` |
+| `gen_stubs.py` | optional: chapter stubs (each opening with `# title {#sec-chNN}`) and the chapter list in `_quarto-full.yml`, from `outline/chapters.yml` |
+| `check_book.py` | every source check below over the WHOLE book, plus the companion tests, in seconds; `build_all.py` runs it first |
+| `draft.py` | renders only the chapters/appendices you name into `_draft/` (profile `_quarto-draft.yml`), keeps a copy in `_drafts/chNN.pdf`, prints the pages and every character that no font could print; `_book/` is untouched. With `--to pdf` it works in a folder of its own, so several writers can render at once; other renders wait for the lock `.render.lock` |
+| `check_chapter.py` | every check for ONE chapter or appendix, with its figures, tests and printed pages; fails when `_drafts/chNN.pdf` is older than the text. What a writer runs before reporting |
+| `add_shared.py` | the locked way to change glossary, constants, sources, ledger, coverage and status when several writers work at once (`outline/contract.md`) |
+| `slots.py` | places for renders and figure builds at the same time (`BOOK_RENDERS`, `BOOK_FIGURES`), and the isolated render folders in the temporary directory |
+| `build_volume.py` | one volume of a multi-volume print/e-book edition into `_volumes/` (profile `_quarto-vol.yml`; `volumes:` in the outline); references into other volumes become «بخش 4.2، جلدِ ۱» through `theme/volume-xref.lua`; the cover carries the volume number (`cover/cover-volN.*`, made when missing). `chapters: "appendices"` makes a volume of appendices only |
+| `gen_label_numbers.py` | the numbers of all sections, figures and exercises for those references (`theme/label-numbers.json`; `build_volume.py` runs it). `--check` compares with the numbers printed in the built volumes |
+| `check_overflow.py` | renders every page and reports ink past the margins, with the text nearest to it (`--block 83,529` for documents that are mostly code listings) |
+| `lint_chapter.py` | read-only source checks: duplicate or undefined labels, math or raw LaTeX inside LTR spans, spaces inside `$…$`, Arabic ي/ك, missing figure sources or code includes, a byte-order mark, Latin words outside LTR spans |
+| `check_coverage.py` | every item of the book plan mapped to an existing section label (`outline/coverage.yml`) |
+| `check_readability.py` | reading load of every lesson: words per sentence, numbers, boxes, links, figures; notes for reviewers left in a lesson are errors. A report, not a target. `--against DIR` compares with a frozen draft |
+| `check_terms.py` | nicknames used instead of terms and phrases that can be misread (`outline/picture-words.yml`); glossary terms their chapter never introduces |
+| `check_figures.py` | figures that are missing, blank, or older than their source or data |
+| `check_claims.py` | placeholders left from a template; "nobody has measured", "the book does not contain" |
+| `check_ledger.py` | assumption, decision and question ids (`outline/ledger.yml`); `--next` gives the next free number |
+| `check_handover.py` | values a chapter reads by name exist and carry their source (`companion/bookdata.py`) |
+| `check_numbers.py` | an aid: numbers in the text that no program printed |
+| `check_code_width.py` | code and program output too wide for the printed page |
+| `check_glyphs.py` | characters missing from the printed page, from LaTeX's log |
+| `check_volumes.py` | built volumes that are older than their chapters |
+| `tests/test_gates.py` | plants faults in a copy of the book and checks that the gates find them |
+| `fig_words.py` | prints a figure's words in right-to-left reading order, to check bidi order by coordinates rather than by eye |
+| `booklib.py` | shared helpers of the checkers above (outline, files, labels) |
 | `fix_epub.py` | runs after every render (Quarto post-render hook): repairs the EPUB for epubcheck/Apple/Kindle |
+| `fix_pdf_links.py` | also after every render: the links of the preface, and one copy of each font that LaTeX embedded many times (an 8,000-page book went from 101 to 85 MB) |
 | `build_kindle_epub.py`, `kindle_math.py` | derive the Kindle edition from the EPUB |
 | `make_kindle_cover.py` | the KDP marketing cover from `cover/cover.pdf` |
 | `verify_epub.py` | epubcheck, Apple's image-size limit, Kindle Previewer; `--install-tools` fetches Java + epubcheck |
+| `build_app.py` | the website → an offline Windows app and its Store package, then opens every page in it ([WINDOWS-APP.md](WINDOWS-APP.md)) |
 | `kindle_audit.py` | Kindle Publishing Guidelines rules that no other tool reports |
 | `pdf_text_check.py` | what a viewer copies out of the PDF; geometry comparison of two PDFs (§5) |
 | `pdf_to_png.py` | rasterise PDF pages to look at them |
@@ -186,7 +214,7 @@ the sample book takes about a minute in total.
 
 | Step | Command it runs | What it does | Time (large book) |
 |---|---|---|---|
-| 1 | `tools/check_env.py` | refuses to start if a required tool is missing | seconds |
+| 1 | `tools/check_env.py`, `tools/check_book.py` | refuses to start if a required tool is missing or a source check fails | seconds |
 | 2 | `tools/build_diagrams.py` | compiles each `diagrams/*.tex` whose PDF/SVG is missing, older than the source, or was never cropped (LuaLaTeX, then PyMuPDF crops it to a tight PDF for print and an SVG for the web). Also builds the cover if `cover/cover.pdf` or `.png` is missing | ~20 min |
 | 3 | `quarto render` | HTML site, PDF and EPUB **in one render**; Quarto's post-render hook then runs `tools/fix_epub.py`, which repairs what Pandoc's EPUB writer leaves for epubcheck/Apple | ~45 min |
 | 4 | `tools/build_kindle_epub.py` | derives the `-kindle.epub`: equations become Unicode text or PNG, figures PNG (at most 5.5 MP), code listings wrap, navigation becomes 2 levels | ~3 min |
@@ -199,18 +227,19 @@ Options:
 | Option | Effect |
 |---|---|
 | `--kindle-previewer` | also converts the Kindle EPUB with Kindle Previewer (Windows/macOS) and keeps the KPF in `_book/kindle-preview/`. Not the main EPUB: on a math-heavy book Previewer chews on its MathML for hours |
+| `--windows-app` | also builds and tests the Windows app edition in `_app/` ([WINDOWS-APP.md](WINDOWS-APP.md)) |
 | `--skip-render` | reuses the HTML/PDF/EPUB already in `_book/` (rebuild only the Kindle edition, cover and checks) |
 | `--force-diagrams` | rebuilds every figure |
-| `--no-kindle`, `--no-verify` | skip those steps |
+| `--no-checks`, `--no-kindle`, `--no-verify` | skip those steps |
 
 ### 4.2 While writing
 
 | You changed | Run |
 |---|---|
-| chapter text (`chapters/*.qmd`, `appendices/*.qmd`) | `quarto preview` for a live HTML preview; `python tools/build_all.py` before publishing |
+| chapter text (`chapters/*.qmd`, `appendices/*.qmd`) | `python tools/draft.py 6 --to pdf` (chapter 6 alone, minutes), then `python tools/check_overflow.py _drafts/ch06.pdf` and `python tools/check_book.py`; `quarto preview` for a live HTML preview; `python tools/build_all.py` before publishing |
 | a figure (`diagrams/*.tex`) | `python tools/build_all.py` (rebuilds only that figure), or `python tools/build_diagrams.py <figure-name>` |
 | the cover (`cover/cover.tex`) | `python tools/build_cover.py`, then commit `cover.pdf` and `cover.png` |
-| the outline (`outline/chapters.yml`, if you use it) | `python tools/gen_stubs.py`. It rewrites only the chapter list between the two marker comments in `_quarto.yml`; edit everything else in `_quarto.yml` by hand |
+| the outline (`outline/chapters.yml`, if you use it) | `python tools/gen_stubs.py`. It rewrites only the chapter list between the two marker comments in `_quarto-full.yml`; edit everything else in `_quarto.yml` by hand. Never run it while a render is going: Quarto reads the profile files during the render |
 | a LaTeX package in `theme/preamble.tex` or a figure | add it to `tools/tex-packages.txt` (package name, then a file it provides) |
 | the PDF's text pipeline (`theme/pdf-copytext.lua`) | `python tools/pdf_text_check.py OLD.pdf NEW.pdf --geometry`; then copy a few lines in Chrome, Edge and Firefox |
 
@@ -328,6 +357,14 @@ either way.
 
 ## 7. Pitfalls, learned the hard way
 
+The pitfalls met while writing a 59-chapter, multi-volume book with this
+workflow (RTL markup, TikZ/pgfplots, Quarto includes, shell scripting on
+Windows, terminology, build times) are collected in
+[`docs/WORKFLOW.md`](WORKFLOW.md) §6; the ones below are about the toolchain itself.
+
+- **Never run two renders in one folder at once** (`draft.py --to pdf` uses folders of its own), and never a full-book render with a draft
+  or volume render: they share `.quarto/` and the profile files. The tools wait for
+  each other (`.render.lock`); a bare `quarto render` or `quarto preview` does not.
 - **Never render one format at a time.** Every `quarto render` first empties
   `_book/`, so `quarto render --to pdf` deletes the website, the EPUBs and the
   Kindle files. Use one `quarto render` (all formats), or `build_all.py`.
@@ -412,9 +449,10 @@ either way.
 **Tracked (sources):**
 - `chapters/`, `appendices/`, `index.qmd`, `outline/`, `glossary/`,
   `templates/`, `references.bib`
-- `diagrams/*.tex`, `theme/`, `tools/`, `fonts/`
+- `companion/` (with its `expected/` outputs), `data/`, `diagrams/data/`
+- `diagrams/*.tex`, `theme/`, `tools/`, `fonts/`, `app/`
 - `cover/` (`cover.tex`, `cover.pdf`, `cover.png`)
-- `_quarto.yml`, `requirements.txt`, `.gitattributes`, `.github/`, `docs/`
+- `_quarto.yml`, `requirements.txt`, `.gitattributes`, `.github/`, `.gitlab-ci.yml`, `site/`, `docs/`
 - `examples/`: the sample book's outputs, refreshed only by
   `tools/update_examples.py`. Delete it in your own book's repository
 
@@ -422,8 +460,11 @@ either way.
 
 | Path | Recreated by |
 |---|---|
-| `_book/`, `_site/` | `build_all.py`. Never un-ignore these: for a large book they total ~400 MB, and a `.kpf` alone can exceed GitHub's 100 MB per-file limit, so the push would be rejected |
+| `_book/`, `_site/` | `build_all.py`, `site/assemble.sh`. `_book/` is ignored for a small book and committed for a very large one: see "Publishing the website" below |
+| `theme/label-numbers.json` | `gen_label_numbers.py` |
+| `_draft/`, `_drafts/`, `_volumes/` | `draft.py`, `build_volume.py` |
 | `.quarto/` | Quarto |
+| `_app/`, `app/shell/bin/`, `app/shell/obj/` | `build_app.py` |
 | `.kindle-build/` | `build_kindle_epub.py` |
 | `.tools/` | `verify_epub.py --install-tools` |
 | `diagrams/*.pdf`, `*.svg`, `*.aux`, `*.log`, `*.xdv` | `build_all.py` |
@@ -443,9 +484,49 @@ either way.
 1. `python tools/build_all.py`. Its last step reports "the build left the git
    working tree as it found it".
 2. `git status` shows only the source files you meant to change.
-3. Commit and push. CI builds the figures, renders HTML + PDF + EPUB, builds
-   the Kindle EPUB, runs epubcheck as a gate and deploys the website. Turn
-   this on once under *Settings → Pages → Source: GitHub Actions*.
+3. Commit and push. The website follows by itself, as set up below.
+
+### Publishing the website: GitHub and GitLab
+
+| File | What it does |
+|---|---|
+| `.github/workflows/build.yml` | `_book/` is **not** committed: checks, builds the figures, renders HTML + PDF + EPUB, builds the Kindle edition, runs epubcheck as a gate and deploys to GitHub Pages |
+| `.github/workflows/pages.yml` | `_book/` **is** committed: publishes exactly those files on GitHub Pages, without rendering. In both cases: copies `main` and the tags to GitLab, if you set it up |
+| `.gitlab-ci.yml` | publishes the same website on GitLab Pages: the committed `_book/`, or, without one, a render of the web edition |
+| `site/assemble.sh` | puts the website together for all three (book, privacy page, fonts) and checks its size. Try it before a push: `sh site/assemble.sh _site` |
+
+Each workflow looks whether `_book/index.html` is committed, so only one of them deploys.
+
+**Which way?** A job on GitHub's own computers ends after 6 hours, and online the TeX packages
+have to be installed first. A sample or a book of some hundred pages can be rendered there. A
+book of thousands of pages is built on your computer with `build_all.py` and committed:
+
+1. In `.gitignore`: delete the line `/_book/` and remove the `#` before the two `#/_book/…`
+   lines under it and before `#!/_book/**/*.html` further down.
+2. No file may reach 100 MB (GitHub refuses the push), and the website may not reach 1 GB. The
+   `.kpf` files stay out; they are for your own check.
+3. **After every change of the text, rebuild and commit `_book/`**, or the website stays old.
+   The repository grows with each such commit: commit the built book when you publish, not daily.
+
+**Once on GitHub:** *Settings → Pages → Source: GitHub Actions*.
+
+**Once for GitLab** (optional; without it the `mirror` job prints a notice and does nothing):
+
+1. Create an **empty** project on GitLab, and there an access token with the scope
+   `write_repository`. Allow force pushes on its `main` branch (*Settings → Repository →
+   Protected branches*).
+2. On GitHub, *Settings → Secrets and variables → Actions*, add three secrets:
+   `GITLAB_REPO_URL` (`https://gitlab.com/<you>/<project>.git`), `GITLAB_USERNAME`,
+   `GITLAB_TOKEN`. Never write the token into a file.
+3. After the first push, find the address on GitLab under *Deploy → Pages*, and make the pages
+   public if the project is private.
+
+The mirror **overwrites** `main` on GitLab: never commit there. When the token expires, the job
+fails; make a new one.
+
+**After publishing,** open the website and click through a few chapters, the search, the PDF and
+the EPUB. If you check all pages with a program, do it slowly: after about 3,000 quick requests
+GitHub answers "429 Too Many Requests", which is not a broken page.
 
 ---
 
@@ -459,11 +540,13 @@ current template over your book's files, then run `python tools/check_env.py`.
 |---|---|
 | `theme/preamble.tex`, `theme/pdf-copytext.lua` | copyable/searchable PDF text, ZWNJ, page-number fix. Re-apply your own additions to the preamble |
 | `theme/epub.css`, `theme/epub-math.lua` | the EPUB edition |
+| `theme/ltr.lua`, `heading-box.lua`, `chapter-number.lua`, `volume-xref.lua`, `custom.scss` | the website on a phone; long names in code that can break; headings kept with their box, chapter numbers in drafts and volumes. List them under `filters:` as in the template |
 | `tools/` (the whole folder), `requirements.txt` | the new build, check and Kindle tools; then `pip install -r requirements.txt` |
-| `.github/workflows/build.yml`, `.gitattributes`, `.gitignore` | CI for all editions, LF line endings, the new ignored folders |
-| `cover/` | the EPUB and Kindle editions need a cover |
+| `.github/workflows/`, `.gitlab-ci.yml`, `site/`, `.gitattributes`, `.gitignore` | publishing on GitHub and GitLab, LF line endings, the new ignored folders |
+| `cover/` | the EPUB and Kindle editions need a cover. In a cover of your own add `\CoverVolume` as in the template, or volumes have no number |
+| `outline/contract.md`, the briefs and the standard | the present method. Merge them with your own decisions; do not overwrite those |
 
-Then, in your `_quarto.yml`, add the `project: post-render:` hook, the
+Then, in your `_quarto.yml`, add both lines of the `project: post-render:` hook, the
 `theme/epub-math.lua` filter, `cover-image:`, the `language:` block and the
 whole `epub:` format block from the template's `_quarto.yml`. Your figures
 need no change. If your chapters wrap math in `[$…$]{.ltr}`, run

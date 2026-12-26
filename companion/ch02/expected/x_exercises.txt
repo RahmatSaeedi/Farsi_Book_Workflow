@@ -1,0 +1,6 @@
+1: 80 to 5 mm in 40.0 oscillations
+2: 160 to 1 mm in 73.2 oscillations
+3: ratio 0.9: delta = 0.1054; half in 6.58
+4: F = 0.08 N: loss 8.0 mm per oscillation; 10 oscillations
+5: period 1 % longer: delta = 0.891; ratio 0.410
+6: 1 mm in 8 oscillations: delta = 0.5478; time 7.98 s; c = 1.099 kg/s

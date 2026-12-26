@@ -184,6 +184,16 @@ def check(quick: bool) -> Report:
     else:
         r.add("info", "Kindle Previewer", "not available on Linux; epubcheck + kindle_audit still run")
 
+    if win:
+        print("== Windows app edition (optional: tools/build_app.py) ==")
+        code, out = run(["dotnet", "--list-sdks"])
+        sdks = [line.split()[0] for line in out.splitlines() if re.match(r"\d+\.", line)]
+        if code == 0 and sdks:
+            r.add("ok", ".NET SDK", sdks[-1])
+        else:
+            r.add("info", ".NET SDK", "not installed; only the Windows app needs it: "
+                  "winget install Microsoft.DotNet.SDK.10")
+
     print("== Git (to commit) ==")
     code, out = run(["git", "rev-parse", "--is-inside-work-tree"])
     if code != 0 or "true" not in out:

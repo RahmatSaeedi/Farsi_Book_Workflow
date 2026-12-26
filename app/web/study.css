@@ -1,0 +1,32 @@
+/* The study layer of the Windows app. Colours come from app/app.yml (--study-accent). */
+@font-face { font-family: "Vazirmatn"; font-weight: 400; src: url("Vazirmatn-Regular.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; src: url("Vazirmatn-Bold.ttf"); }
+
+.study-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 2rem; padding-top: .6rem; border-top: 1px solid #dee2e6; }
+.study-btn { font: inherit; font-size: .85rem; line-height: 1.6; padding: .2rem .8rem; border: 1px solid #b9c3cc;
+  border-radius: 999px; background: #fff; color: #33404d; cursor: pointer; }
+.study-btn:hover { border-color: var(--study-accent); color: var(--study-accent); }
+.study-btn[aria-pressed="true"], .study-btn.main { background: var(--study-accent); border-color: var(--study-accent); color: #fff; }
+.study-btn:focus-visible, .study-panel a:focus-visible, .study-note:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+.study-note { width: 100%; min-height: 5.5rem; font: inherit; font-size: .95rem; padding: .6rem .8rem;
+  border: 1px solid #b9c3cc; border-radius: .5rem; background: #fffdf3; direction: rtl; }
+
+.study-open { position: fixed; bottom: 1rem; left: 1rem; z-index: 1040; box-shadow: 0 2px 10px rgba(0,0,0,.25); padding: .45rem 1.1rem; }
+.study-panel { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(26rem, 100vw); height: 100vh; max-height: none;
+  max-width: none; border: 0; padding: 1rem 1.25rem 2rem; overflow-y: auto; box-shadow: 0 0 24px rgba(0,0,0,.35); }
+.study-panel::backdrop { background: rgba(0,0,0,.35); }
+.study-panel h2 { font-size: 1.05rem; margin: 1.4rem 0 .5rem; border: 0; padding: 0; }
+.study-panel ul { list-style: none; padding: 0; margin: 0; }
+.study-panel li { padding: .3rem 0; font-size: .92rem; }
+.study-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.study-row > .study-grow { flex: 1; }
+.study-meter { height: .4rem; border-radius: 1rem; background: #e3e8ec; overflow: hidden; }
+.study-meter > i { display: block; height: 100%; background: var(--study-accent); }
+.study-quiet { color: #5c6873; font-size: .85rem; }
+.study-text { white-space: pre-wrap; background: #fffdf3; border-radius: .4rem; padding: .3rem .6rem; margin: .2rem 0 0; }
+
+.study-home { border: 1px solid #d5dce2; border-radius: .8rem; padding: 1rem 1.25rem; margin: 0 0 1.5rem; background: #f7fafb; }
+.study-home p { margin: .2rem 0 .7rem; }
+.study-answers { margin: .5rem 0 1rem; }
+
+@media print { .study-bar, .study-open, .study-panel, .study-home, .study-answers { display: none !important; } }

@@ -1,0 +1,126 @@
+% =====================================================================
+%  SHARED FIGURE PREAMBLE - every figure of the book starts with
+%      \input{_preamble}
+%  (the leading underscore keeps tools/build_diagrams.py from treating this
+%   file as a figure). After changing it: python tools/build_all.py --force-diagrams
+%
+%  Engine rules (README "The figure pipeline"): LuaLaTeX + babel bidi=basic,
+%  Vazirmatn with Renderer=Node, and the WHOLE tikzpicture inside \babelsublr{...}.
+%
+%  Colour: give each ENTITY of your book one fixed colour, in every figure.
+%  The five hues below passed a colour-vision-deficiency check on white paper
+%  (adjacent CVD dE about 9, normal-vision dE about 28). Colour never carries
+%  identity alone: every series also has its own dash pattern and a direct
+%  label, which also keeps the figures readable in a grey-scale print. Text
+%  is always ink (cInk / cInkB), never the series colour. Rename c1..c5 to
+%  your book's entities (the first book used cWind, cPV, cBESS, cLoad, cLoss).
+%
+%  Pitfalls met in a 59-chapter book (docs/WORKFLOW.md has the full list):
+%   * A TikZ style may not be called `z`, `cm`, `out` or any other TikZ key, and
+%     a node name may not contain a dot (`g-1.3` is read as an anchor).
+%   * Put colour keys AFTER a style: [blk, draw=c1] keeps c1; [c1style, blk] loses it.
+%   * pgfplots draws every marker after every path: use `clip marker paths=true`
+%     when lines must lie on top of a marker field.
+%   * \foreach inside an axis needs \pgfplotsinvokeforeach.
+%   * A \fill inside an axis is drawn ON TOP of the bars, and `set layers` /
+%     `pgfonlayer` blanked the figure under \babelsublr: draw a shaded band in a
+%     first, hidden axis (`hide axis`) of the same size.
+%   * Horizontal bars of several series that should overlap (a tornado): give
+%     each series `bar shift=0pt`. Labels on xbar: nodes near coords with
+%     `anchor=west`.
+%   * A `%` inside a CSV text field is a TeX comment and shifts the columns:
+%     keep text out of plot-data CSVs.
+%   * Units with brackets inside figure math: \mathrm{dB}(\mathrm{A}), not
+%     \text{dB(A)} (the brackets come out reversed).
+%   * No amssymb shapes (\blacktriangle): draw the shape.
+%   * Flow and process diagrams run RIGHT to LEFT for Persian readers.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=120cm,paperheight=120cm,margin=10mm]{geometry}
+\pagestyle{empty}
+\usepackage{fontspec}
+\usepackage[bidi=basic]{babel}
+\babelprovide[import]{english}
+\babelprovide[main, import]{persian}
+\babelfont{rm}[Renderer=Node, Path=../fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]{Vazirmatn}
+\babelfont{sf}[Renderer=Node, Path=../fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]{Vazirmatn}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+% Circuit symbols (IEC/European style). Needs circuitikz from tools/tex-packages.txt;
+% delete the line if your book has no circuits.
+\usepackage[european, straightvoltages]{circuitikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, shapes.misc, shapes.multipart,
+                calc, fit, backgrounds, patterns, decorations.pathreplacing, matrix}
+\usepgfplotslibrary{fillbetween}
+
+% ---- entity colours (fixed for the whole book; rename to your entities) ----
+\definecolor{c1}{HTML}{2A78D6}
+\definecolor{c2}{HTML}{EB6834}
+\definecolor{c3}{HTML}{1BAF7A}
+\definecolor{c4}{HTML}{6250D6}
+\definecolor{c5}{HTML}{E34948}   % kept for loss, fault, hazard, limit
+% ---- ink and chrome --------------------------------------------------------
+\definecolor{cInk}{HTML}{0B0B0B}    % primary text and main outlines
+\definecolor{cInkB}{HTML}{52514E}   % secondary text
+\definecolor{cMuted}{HTML}{898781}  % axis text, minor notes
+\definecolor{cRule}{HTML}{C3C2B7}   % axis lines, light outlines
+\definecolor{cGridline}{HTML}{E1E0D9}
+\definecolor{cFill}{HTML}{F4F3EF}   % neutral block fill
+
+% ---- block-diagram styles ---------------------------------------------------
+\tikzset{
+  blk/.style      = {draw=cInkB, line width=0.6pt, rounded corners=2pt, fill=cFill,
+                     minimum width=24mm, minimum height=11mm, align=center, text=cInk},
+  blkA/.style     = {blk, draw=c1, fill=c1!9},
+  blkB/.style     = {blk, draw=c2, fill=c2!9},
+  blkC/.style     = {blk, draw=c3, fill=c3!10},
+  blkD/.style     = {blk, draw=c4, fill=c4!8},
+  blkWarn/.style  = {blk, draw=c5, fill=c5!7},
+  flow/.style     = {-{Stealth[length=2.2mm]}, line width=0.8pt, draw=cInk},
+  flowinfo/.style = {-{Stealth[length=2mm]}, line width=0.6pt, draw=cInkB, densely dashed},
+  note/.style     = {font=\footnotesize, text=cInkB, align=center},
+  boundary/.style = {draw=cInkB, line width=0.6pt, dash pattern=on 5pt off 3pt, rounded corners=3pt},
+  dimline/.style  = {{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}, line width=0.4pt, draw=cInkB},
+  % ---- data-series styles: colour + dash pattern, always together --------
+  s1/.style       = {color=c1,   line width=1.1pt, solid},
+  s2/.style       = {color=c2,   line width=1.1pt, dash pattern=on 6pt off 2.5pt},
+  s3/.style       = {color=c3,   line width=1.1pt, dash pattern=on 6pt off 2pt on 1.2pt off 2pt},
+  s4/.style       = {color=c4,   line width=1.1pt, dash pattern=on 1.4pt off 1.8pt},
+  s5/.style       = {color=c5,   line width=1.1pt, dash pattern=on 3pt off 2pt},
+  sInk/.style     = {color=cInk, line width=1.1pt, solid},
+  sLimit/.style   = {color=cInkB, line width=0.8pt, dash pattern=on 8pt off 3pt},
+}
+
+% ---- node text reads right-to-left, as in the book body ---------------------
+% The picture sits inside \babelsublr so that its GEOMETRY is left-to-right.
+% That also makes the BASE direction of every node's text left-to-right: a
+% Persian sentence that contains a Latin word ("ذخیره‌ساز (S1)") then comes out
+% with its parts in the wrong order (checked with character coordinates,
+% tools/fig_words.py). Setting babel's text and paragraph direction to RTL at
+% the start of each node restores the order of the book body. Pure Latin or
+% math labels are unaffected.
+\makeatletter
+\newcommand{\NodeRTL}{\bbl@pardir\@ne\bbl@textdir\@ne}
+\makeatother
+\tikzset{every node/.append style={execute at begin node=\NodeRTL}}
+
+% ---- plot style: recessive axes and grid, one y-axis, ink-coloured text -----
+\pgfplotsset{
+  bookplot/.style = {
+    width=115mm, height=68mm,
+    axis lines=left, axis line style={draw=cRule, line width=0.6pt, -},
+    tick style={draw=cRule, line width=0.4pt}, tick align=outside,
+    tick label style={font=\footnotesize, text=cMuted},
+    label style={font=\small, text=cInkB},
+    title style={font=\small\bfseries, text=cInk},
+    ymajorgrids=true, grid style={draw=cGridline, line width=0.4pt},
+    legend style={draw=none, fill=none, font=\footnotesize, text=cInk,
+                  legend cell align=left, at={(0.5,-0.24)}, anchor=north, legend columns=-1,
+                  /tikz/every even column/.append style={column sep=4mm}},
+    /pgf/number format/1000 sep={\,},
+    scaled ticks=false,
+    clip=false,
+  },
+}

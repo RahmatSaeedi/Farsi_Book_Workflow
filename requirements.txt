@@ -4,6 +4,7 @@ pymupdf>=1.24.3      # crops LuaLaTeX figure PDFs to content + emits SVG (tools/
                      # cover, Kindle edition
 numpy>=1.24          # pixel-based content bbox in the figure builder + QA
 pypdfium2>=4         # PDFium (Chrome/Edge engine): tools/pdf_to_png.py + the copy/search check in tools/pdf_text_check.py
+pytest>=8            # tests of the companion programs and of the checks (tools/check_book.py)
 Pillow>=10           # image handling: tools/build_kindle_epub.py, verify_epub.py, make_kindle_cover.py
 
 # Add the computational / plotting packages your chapters use, e.g.:

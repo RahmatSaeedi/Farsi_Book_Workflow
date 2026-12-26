@@ -3,7 +3,9 @@
 #
 #  Edit here, then run:   python tools/gen_stubs.py
 #  It creates a stub .qmd for every entry that has no file yet and rewrites
-#  the chapter list between the marker comments in _quarto.yml.
+#  the chapter list between the marker comments in _quarto-full.yml. A stub
+#  starts with `# title {#sec-chNN}`, so any chapter can be cross-referenced
+#  (@sec-ch12) before it is written.
 #  If you would rather list chapters in _quarto.yml by hand, delete this
 #  folder and the two marker comments, and never run gen_stubs.py.
 #
@@ -12,9 +14,16 @@
 #    slug       kebab-case ASCII file slug
 #    title_fa   Persian title (reader-facing; used in new stubs)
 #    title_en   English title          (optional, planning only)
-#    pages      rough page estimate    (optional, planning only)
+#    pages      rough page estimate    (optional, planning only; see below)
 #    prereqs    chapter numbers        (optional)
 #    objectives planning bullets       (optional, copied into the stub as a comment)
+#    status     planned | drafting | written | verified   (optional; lint and
+#               tools/check_coverage.py read it: `verified` = three reviews
+#               settled, every check of docs/WORKFLOW.md section 3 clean, pages looked at)
+#
+#  `pages` is an estimate for planning volumes. It is NEITHER a target NOR a
+#  minimum: a book written to a minimum page count had to be rewritten, and lost
+#  half of its words while gaining lessons (docs/WORKFLOW.md section 2).
 #
 #  Small book: a flat `chapters:` list, as below.
 #  Large book: group chapters into parts instead:
@@ -27,6 +36,15 @@
 #
 #    appendices:
 #      - {id: A, slug: answer-key, title_fa: "کلیدِ پاسخ‌ها"}   -> appendices/A-answer-key.qmd
+#
+#  Very large book (print/e-book in several volumes; the website stays whole):
+#
+#    volumes:
+#      - {n: 1, chapters: "1-5", parts: [I], pages: 512, status: fixed}
+#      - {n: 2, chapters: "6-11 and appendices A-X", parts: [II], status: provisional}
+#
+#  tools/build_volume.py N renders volume N; theme/volume-xref.lua prints a
+#  reference into another volume as «فصلِ N، جلدِ M». Volumes group whole parts.
 # =====================================================================
 
 chapters:
@@ -37,3 +55,10 @@ chapters:
     pages: 3
     objectives:
       - "Show every authoring convention once: RTL prose, LTR islands, math, code, figure, table, citation"
+  - n: 2
+    slug: model-chapter
+    title_fa: "فصل الگو: نوسان میرا"
+    title_en: "Model chapter: the damped oscillation, as a lesson should be built"
+    status: written
+    objectives:
+      - "Show one easy and one harder lesson built to outline/readability-standard.md"

@@ -50,6 +50,14 @@ MO_ONLY_ATTRS = {
     "largeop", "symmetric", "movablelimits",
 }
 
+# Latin spelling of the author, written as the EPUB "file-as" (sort name) of the
+# first <dc:creator>, so catalogues can list the book in Latin script too. The
+# displayed author stays the Persian name from _quarto.yml (book: author).
+# Set it per book, e.g. "Surname, Given name"; empty = add nothing. Do NOT add a
+# `creator:` entry to _quarto.yml for this: the author would be listed twice.
+AUTHOR_FILE_AS = ""
+CREATOR_RE = re.compile(r'<dc:creator id="([^"]+)">')
+
 OPEN_TOKEN_RE = re.compile(r"<(mi|mn)\b([^>]*)>")
 ATTR_NAME_RE = re.compile(r"([A-Za-z_:][-.\w:]*)\s*=")
 ITEM_RE = re.compile(r"<item\b[^>]*?/?>")
@@ -134,6 +142,61 @@ HTML_TAG_RE = re.compile(r"<html\b[^>]*>")
 LTR_ISLAND_RE = re.compile(r"<(code|kbd|samp|pre|math)\b([^>]*)>")
 DATA_URI_RE = re.compile(
     r"""url\(\s*(['"]?)(data:image/(?P<ext>[a-z]+)[^;]*;base64,(?P<b64>[A-Za-z0-9+/=\s]+?))\1\s*\)""")
+
+
+def add_author_file_as(opf_text: str) -> tuple[str, bool]:
+    """Refine the first <dc:creator> with the Latin sort name, once."""
+    if not AUTHOR_FILE_AS or 'property="file-as"' in opf_text:
+        return opf_text, False
+    m = CREATOR_RE.search(opf_text)
+    if not m:
+        return opf_text, False
+    end = opf_text.index("</dc:creator>", m.end()) + len("</dc:creator>")
+    meta = f'\n    <meta refines="#{m.group(1)}" property="file-as">{AUTHOR_FILE_AS}</meta>'
+    return opf_text[:end] + meta + opf_text[end:], True
+
+
+SUBTITLE_RE = re.compile('<p class="subtitle">(.*?)</p>', re.S)
+DC_TITLE_ID_RE = re.compile('<dc:title[^>]*' + chr(92) + 'bid="([^"]+)"[^>]*>')
+
+
+def add_title_subtitle(opf_text: str, files: dict[str, bytes]) -> tuple[str, str]:
+    """Record the volume designation in the OPF as a title-type=subtitle title.
+
+    Every volume of the set carries the same work title, so a reader's library
+    lists identical entries: the designation ("جلدِ سوم: فصل‌های ۱۰ تا
+    ۱۳") is set as the book's subtitle and reaches the printed title page, but
+    Pandoc does not copy a subtitle into the OPF. EPUB3 expresses it as a
+    second dc:title refined with title-type=subtitle, and refines the first as
+    title-type=main. Idempotent: a refinement already present means no change.
+    """
+    if 'property="title-type"' in opf_text:
+        return opf_text, ""
+    page = next((n for n in files if n.endswith("title_page.xhtml")), "")
+    if not page:
+        return opf_text, ""
+    found = SUBTITLE_RE.search(files[page].decode("utf-8"))
+    if not found:
+        return opf_text, ""
+    subtitle = re.sub("<[^>]+>", "", found.group(1)).strip()
+    if not subtitle:
+        return opf_text, ""
+    main = DC_TITLE_ID_RE.search(opf_text)
+    if not main:
+        return opf_text, ""
+    end = opf_text.index("</dc:title>", main.end()) + len("</dc:title>")
+    safe = (subtitle.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    sub_id = "epub-subtitle-1"
+    added = (chr(10) + '    <dc:title id="' + sub_id + '">' + safe + "</dc:title>"
+             + chr(10) + '    <meta refines="#' + sub_id
+             + '" property="title-type">subtitle</meta>'
+             + chr(10) + '    <meta refines="#' + main.group(1)
+             + '" property="title-type">main</meta>')
+    # Libraries often show only the main title: name the volume there too.
+    volume = re.match("(جلد)ِ? ([^:]+):", subtitle)
+    at = end - len("</dc:title>")
+    name = f" — {volume.group(1)} {volume.group(2)}" if volume else ""
+    return opf_text[:at] + name + opf_text[at:end] + added + opf_text[end:], subtitle
 
 
 def externalize_data_uris(files: dict[str, bytes], base: str) -> list[str]:
@@ -226,6 +289,15 @@ def enforce_bidi_attributes(text: str) -> tuple[str, int]:
         body = attrs.rstrip()[:-1].rstrip() if closing == "/>" else attrs.rstrip()
         return f"<{tag}{body} dir=\"ltr\"{closing}"
 
+    def fix_refs(m: re.Match) -> str:
+        nonlocal count
+        if "dir=" in m.group(0):
+            return m.group(0)
+        count += 1
+        return m.group(0)[:-1] + ' dir="ltr">'
+
+    # The reference list is mostly English: the full stop belongs on the right.
+    text = re.sub(r'<div\b[^>]*\bcsl-bib-body\b[^>]*>', fix_refs, text)
     text = HTML_TAG_RE.sub(fix_html, text, count=1)
     text = LTR_ISLAND_RE.sub(fix_island, text)
     return text, count
@@ -261,6 +333,18 @@ def repack(path: str, infos: list[zipfile.ZipInfo], files: dict[str, bytes]) -> 
     os.replace(tmp, path)
 
 
+# Quarto's EPUB writer ignores `crossref-apx-prefix` in the appendix headings, the
+# table of contents and toc.ncx, and writes the English word there. Matched only
+# before "A — " (plain, or with the letter in its number span), so that titles of
+# cited documents ("Appendix H: Guidance ...") stay as they are.
+APPENDIX_RE = re.compile(
+    r'\bAppendix (?=(?:<span class="header-section-number">)?[A-Z](?:</span>)? — )')
+
+
+def persian_appendix_titles(text: str) -> tuple[str, int]:
+    return APPENDIX_RE.subn("پیوست ", text)
+
+
 def fix_epub(path: str, check_only: bool = False) -> bool:
     """Apply both fixes to one EPUB. Returns True if anything needed changing."""
     with zipfile.ZipFile(path) as zf:
@@ -270,9 +354,16 @@ def fix_epub(path: str, check_only: bool = False) -> bool:
     changed: list[str] = []
 
     for name, data in list(files.items()):
+        if name.endswith((".xhtml", ".html", ".ncx")):
+            fixed, n = persian_appendix_titles(data.decode("utf-8"))
+            if n:
+                files[name] = fixed.encode("utf-8")
+                changed.append(f"{name}: {n} appendix title(s) in Persian")
+
+    for name, data in list(files.items()):
         if not name.endswith((".xhtml", ".html")):
             continue
-        text = data.decode("utf-8")
+        text = files[name].decode("utf-8")
         fixed, n = retag_mo_only_tokens(text)
         notes = []
         if n:
@@ -291,8 +382,15 @@ def fix_epub(path: str, check_only: bool = False) -> bool:
         text = files[name].decode("utf-8")
         fixed, added = declare_used_properties(text, name, files)
         if added:
-            files[name] = fixed.encode("utf-8")
             changed += [f"{name}: declared {a}" for a in added]
+        fixed, sort_name = add_author_file_as(fixed)
+        if sort_name:
+            changed.append(f"{name}: author sort name {AUTHOR_FILE_AS}")
+        fixed, subtitle = add_title_subtitle(fixed, files)
+        if subtitle:
+            changed.append(f"{name}: subtitle title {subtitle}")
+        if added or sort_name or subtitle:
+            files[name] = fixed.encode("utf-8")
 
     label = os.path.basename(path)
     if not changed:

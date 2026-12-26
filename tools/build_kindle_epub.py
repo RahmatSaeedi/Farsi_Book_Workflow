@@ -157,8 +157,13 @@ def run_lualatex(tex_path: str, workdir: str, expected_pages: int) -> str:
     pdf_path = os.path.splitext(tex_path)[0] + ".pdf"
     if os.path.exists(pdf_path):
         os.remove(pdf_path)
-    cmd = ["lualatex", "-interaction=nonstopmode", "-output-directory", workdir,
-           tex_path]
+    # TeX reads a backslash as a command, so a Windows path such as
+    # J:\Claude\... breaks the run: hand LuaLaTeX project-relative paths
+    # with forward slashes (the snippet file expects cwd = ROOT anyway).
+    def tex_safe(path: str) -> str:
+        return os.path.relpath(path, ROOT).replace(os.sep, "/")
+    cmd = ["lualatex", "-interaction=nonstopmode", "-output-directory",
+           tex_safe(workdir), tex_safe(tex_path)]
     log = os.path.join(workdir, "lualatex.log")
     # Vazirmatn must be in luaotfload's index or the embed step fails with
     # "cannot find file ''" (see docs/BUILD.md, OSFONTDIR)
@@ -321,7 +326,9 @@ def rewrite_math(text: str, plan: dict, images: dict, nav: bool) -> tuple[str, d
         unicode_text = None if display else mathml_to_unicode(fragment)
         if unicode_text is not None:
             stats["unicode"] += 1
-            return html.escape(unicode_text)
+            # Left-to-right island: bare text in a Persian paragraph is reordered by
+            # the bidi algorithm, and 1/(1-Y) is then displayed as (Y-1)/1.
+            return f'<span dir="ltr">{html.escape(unicode_text)}</span>'
         if nav:
             stats["flattened"] += 1
             return html.escape(flatten_math(fragment))

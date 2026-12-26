@@ -1,0 +1,10 @@
+undamped period T0 = 0.99346 s; damped T = 0.99352 s
+half after (oscillations)     delta   T longer than T0 by (%)
+                      0.5    1.3863             2.4051
+                        1    0.6931             0.6067
+                        2    0.3466             0.1520
+                        5    0.1386             0.0243
+                       10    0.0693             0.0061
+after 64 oscillations the delay is 0.0039 of an oscillation = 3.9 ms
+gamma = 0.06977 1/s, omega0 = 6.3246 1/s, gamma/omega0 = 0.0110
+no oscillation from c = 2 sqrt(k m) = 12.65 kg/s: 91 times this c

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<!-- Fill in @@APP NAME@@ (app/app.yml) and @@ISSUES PAGE@@ (an address where readers can write to you).
+     Until then site/assemble.sh leaves this page out. Check that every sentence is true for your app. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حریم خصوصی در برنامه ویندوز «@@APP NAME@@»</title>
+<style>
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Bold.ttf);font-weight:700;font-display:swap}
+:root{--bg:#faf8f5;--ink:#1c1a22;--soft:#5b5763}
+@media(prefers-color-scheme:dark){:root{--bg:#16141b;--ink:#eeeaf2;--soft:#b3adbd}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.05rem/1.95 Vazirmatn,Tahoma,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:3rem 1.25rem}
+h1{font-size:clamp(1.6rem,4.5vw,2.2rem);line-height:1.5;margin:0 0 .6rem}
+h2{font-size:1.2rem;margin:2.5rem 0 .6rem}
+p{margin:0 0 1rem}
+.lead{color:var(--soft)}
+a{color:inherit}
+section{text-align:left}
+</style>
+</head>
+<body>
+<main>
+<h1>حریم خصوصی در برنامه ویندوز</h1>
+<p class="lead">این متن درباره برنامه ویندوز کتاب «@@APP NAME@@» است.</p>
+<p>این برنامه کتابی را نشان می‌دهد که روی رایانه شما ذخیره شده است. هیچ اطلاعات شخصی جمع نمی‌کند و هیچ اطلاعاتی نمی‌فرستد.</p>
+<p>پیشرفت مطالعه، نشان‌ها و یادداشت‌ها فقط روی رایانه شما می‌مانند و با حذف برنامه پاک می‌شوند.</p>
+<p>پیوند وب‌سایت‌ها در مرورگر خود شما باز می‌شود. صفحه‌ها با <span dir="ltr">Microsoft Edge WebView2</span> نمایش داده می‌شوند که بخشی از ویندوز است. داده‌های عیب‌یابی آن تابع تنظیم‌های ویندوز شماست.</p>
+<p>پرسش‌ها را در <a href="@@ISSUES PAGE@@">صفحه گزارش‌ها در <span dir="ltr">GitHub</span></a> بنویسید.</p>
+<p><a href="index.html">رفتن به کتاب</a></p>
+<section lang="en" dir="ltr">
+<h2>Privacy policy of the Windows app</h2>
+<p>This app shows a book that is stored on your computer. It collects no personal information and sends none. Reading progress, bookmarks and notes are stored only on your computer and are deleted when you remove the app. Links to websites open in your own browser. Pages are displayed with Microsoft Edge WebView2, a Windows component whose diagnostic data follows your Windows settings.</p>
+<p>Questions: <a href="@@ISSUES PAGE@@">the book's issues page on GitHub</a>.</p>
+</section>
+</main>
+</body>
+</html>

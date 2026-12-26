@@ -1,0 +1,34 @@
+# فصل الگو: نوسان میرا {#sec-ch02}
+
+<!--
+  MODEL CHAPTER. It shows how a science lesson of this workflow is built: one easy
+  lesson (a) and one harder lesson with a derivation (b), worked examples that fade,
+  a summary that answers the opening, data with their sources. Read it as a reader
+  first. Copy its spirit and markup, not its sentences or its exact sequence.
+  Standard: outline/readability-standard.md. Plan: outline/plans/ch02-plan.md.
+  Programs and tests: companion/ch02/. Replace this chapter when your pilot is approved.
+-->
+
+مینا، دانشجوی تازه‌وارد آزمایشگاه، وزنه‌ای یک‌کیلوگرمی به ترازوی فنری می‌آویزد. وزنه با دامنه ۸۰ میلی‌متر بالا و پایین می‌رود. وضعیت سکون وزنه را وقتی می‌توان خواند که دامنه به یک میلی‌متر رسیده باشد. مینا می‌شمارد: پس از ده نوسان، دامنه ۴۰ میلی‌متر است. صف اندازه‌گیری طولانی است. **از لحظه رها کردن تا خواندن، چقدر باید صبر کند؟**
+
+در این فصل یاد می‌گیرید:
+
+- دامنه نوسان را پس از هر تعداد نوسان پیش‌بینی کنید؛
+- از روی شمارش، نوع نیروی مقاوم را تشخیص دهید؛
+- حساب کنید که میرایی، دوره نوسان را چقدر تغییر می‌دهد.
+
+**پیش‌نیاز:** قانون دوم نیوتون، نیروی فنر و مشتق تابع نمایی.
+
+## نقشه فصل {#sec-ch02-map}
+
+فصل دو درس دارد. درس نخست درباره **دامنه** است و به پرسش مینا پاسخ می‌دهد. درس دوم درباره **دوره** است و می‌پرسد که آیا نوسان میرا کندتر می‌شود. @fig-ch02-motion هر دو کمیت را در یک نمودار نشان می‌دهد: ارتفاع قله‌ها دامنه است و فاصله دو قله پیاپی، دوره.
+
+![دامنه در هر ده نوسان نصف می‌شود، ولی فاصله قله‌ها از یکدیگر ثابت می‌ماند. خط‌چین از قله‌ها می‌گذرد.](/diagrams/ch02-motion.svg){#fig-ch02-motion width=95%}
+
+{{< include /chapters/02/_02-a-amplitude.qmd >}}
+
+{{< include /chapters/02/_02-b-period.qmd >}}
+
+{{< include /chapters/02/_02-m-examples.qmd >}}
+
+{{< include /chapters/02/_02-z-closing.qmd >}}

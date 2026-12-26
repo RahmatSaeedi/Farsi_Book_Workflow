@@ -624,6 +624,9 @@ local function parse(head)
           while #stack > j do
             local g = stack[#stack]
             if g.dirgroup then return fail("unbalanced") end
+            -- a span that was already split once has no marker of its own yet
+            -- (g.open is nil until it is emitted): use the one it continues
+            local src = g.open or g.open_src
             if #g.items == 0 then
               -- nothing inside the run: the span really starts after it
               local parent = stack[#stack - 1]
@@ -633,12 +636,12 @@ local function parse(head)
               for _, m in ipairs(pending) do merged[#merged + 1] = m end
               pending = merged
               stack[#stack] = nil
-              reopen[#reopen + 1] = { src = g.open, move = true }
+              reopen[#reopen + 1] = { src = src, move = g.open ~= nil }
             else
-              local sc = synthetic_close(g.open)
+              local sc = synthetic_close(src)
               if not sc then return fail("unbalanced") end
               created[#created + 1] = sc
-              reopen[#reopen + 1] = { src = g.open }
+              reopen[#reopen + 1] = { src = src }
               close_top(sc)
             end
           end

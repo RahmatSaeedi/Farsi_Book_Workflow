@@ -1,0 +1,32 @@
+# =====================================================================
+#  COVERAGE MATRIX - every item of the book plan, mapped to the section
+#  labels that cover it. Checked by:   python tools/check_coverage.py
+#
+#  plan: the Markdown plan file (relative to the project root). Optional; when
+#  it has per-chapter blueprints written as
+#      ### Chapter 6 <title>
+#      - **A. <item>** ...
+#  every lettered item needs a `blueprint` item chNN-<letter> below.
+#
+#  kind: bullet (a topic of the chapter), blueprint (a lettered item), example
+#  (a worked example, lab or case the plan names), audit (a cell of a review
+#  table), pattern (a part of the standard chapter pattern).
+#
+#  A chapter whose status is `written` or `verified` fails when an item has no
+#  section or names a label that does not exist.
+# =====================================================================
+# plan: ../My_Book_Plan.md
+
+chapters:
+  1:
+    - {id: ch01-b1, kind: bullet,  text: "RTL prose with LTR islands",   sections: [sec-ltr]}
+    - {id: ch01-b2, kind: bullet,  text: "inline and display math",      sections: [sec-math]}
+    - {id: ch01-b3, kind: bullet,  text: "code listings",                sections: [sec-code]}
+    - {id: ch01-b4, kind: bullet,  text: "a vector figure from TikZ",    sections: [sec-figure]}
+    - {id: ch01-b5, kind: bullet,  text: "a table",                      sections: [sec-table]}
+    - {id: ch01-b6, kind: bullet,  text: "citations",                    sections: [sec-cite]}
+  2:
+    - {id: ch02-b1, kind: bullet,  text: "amplitude under viscous damping; how long to wait", sections: [sec-ch02-a-amplitude]}
+    - {id: ch02-b2, kind: bullet,  text: "tell viscous damping from dry friction",            sections: [sec-ch02-a-amplitude]}
+    - {id: ch02-b3, kind: bullet,  text: "period of the damped oscillation; critical damping", sections: [sec-ch02-b-period]}
+    - {id: ch02-x1, kind: example, text: "three worked examples that fade",                   sections: [sec-ch02-examples]}

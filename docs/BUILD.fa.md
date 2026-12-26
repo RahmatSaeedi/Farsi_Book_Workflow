@@ -54,12 +54,13 @@ git push
 
 | فایل در `_book/` | چیست | کجا می‌رود |
 |---|---|---|
-| `index.html` و `chapters/`، `site_libs/`، … | وب‌سایت | GitHub Pages (CI در هر push به `main` منتشرش می‌کند) |
+| `index.html` و `chapters/`، `site_libs/`، … | وب‌سایت | GitHub Pages و اگر بخواهید GitLab Pages، در هر push به `main` (بخشِ ۸) |
 | `<عنوان>.pdf` | نسخهٔ PDF/چاپی، با متنِ فارسیِ قابلِ کپی و جست‌وجو | خوانندگان، چاپ |
 | `<عنوان>.epub` | EPUB 3 با معادله‌های MathML و شکل‌های برداری | **Apple Books**، Google Play Books، Kobo، … |
 | `<ascii>-kindle.epub` | نسخهٔ کیندل (معادله به متن/PNG، شکل به PNG، کدِ شکسته‌شونده) | **فقط Amazon KDP** |
 | `<ascii>-kindle-cover.jpg` / `.tif` | جلدِ تبلیغاتیِ کیندل، ارتفاعِ ۲۵۶۰ پیکسل، ۳۰۰ DPI، sRGB | بارگذاریِ جلد در KDP |
 | `kindle-preview/*.kpf` | تبدیلِ Kindle Previewer (فقط با `--kindle-previewer`) | باز کردن در Kindle Previewer |
+| `_app/<exe>_<version>.msix` (کنارِ `_book/`؛ فقط با `--windows-app`) | برنامهٔ ویندوز: راهنمای مطالعهٔ آفلاین | **Microsoft Store**؛ [WINDOWS-APP.fa.md](WINDOWS-APP.fa.md) |
 
 خروجی‌های کتابِ نمونه در [`examples/`](../examples/) در مخزن نگه داشته شده تا نخستین ساختِ
 خودتان را با آن بسنجید.
@@ -155,11 +156,34 @@ epubcheck و `kindle_audit.py` بررسی می‌شود.
 | `new_figure.py` | یک نمودار را از `diagrams/figure-template.tex` آغاز می‌کند |
 | `check_diagrams.py` | نمودارهایی را که سفید یا بریده‌نشده درآمده‌اند نشان می‌دهد |
 | `build_cover.py` | `cover/cover.tex` ← `cover/cover.pdf` و `cover.png` |
-| `gen_stubs.py` | اختیاری: اسکلتِ فصل‌ها و فهرستِ فصل‌ها از روی `outline/chapters.yml` |
+| `gen_stubs.py` | اختیاری: اسکلتِ فصل‌ها (هر کدام با `# عنوان {#sec-chNN}`) و فهرستِ فصل‌ها در `_quarto-full.yml`، از روی `outline/chapters.yml` |
+| `check_book.py` | همهٔ وارسی‌های منبع روی **کل کتاب** و آزمون‌های برنامه‌ها، در چند ثانیه؛ `build_all.py` نخست همین را اجرا می‌کند |
+| `draft.py` | فقط فصل‌ها یا پیوست‌هایی را که نام می‌برید در `_draft/` رِندر می‌کند، نسخه‌ای در `_drafts/chNN.pdf` نگه می‌دارد، و شمار صفحه‌ها و نویسه‌های گم‌شده را گزارش می‌کند. با `--to pdf` در پوشه‌ای جدا کار می‌کند تا چند نگارنده هم‌زمان رِندر کنند؛ رِندرهای دیگر منتظر قفل `.render.lock` می‌مانند |
+| `check_chapter.py` | همهٔ وارسی‌های **یک** فصل یا پیوست، با شکل‌ها، آزمون‌ها و صفحه‌های چاپی؛ اگر PDF کهنه‌تر از متن باشد رد می‌کند |
+| `add_shared.py` | راه قفل‌دار تغییر واژه‌نامه، ثابت‌ها، منابع، دفتر فرض‌ها، پوشش و وضعیت، وقتی چند نگارنده هم‌زمان کار می‌کنند |
+| `slots.py` | جاهای رِندر و ساخت شکل هم‌زمان (`BOOK_RENDERS`، `BOOK_FIGURES`) |
+| `build_volume.py` | یک جلد از نسخهٔ چندجلدیِ چاپی یا الکترونیکی را در `_volumes/` می‌سازد (نمایهٔ `_quarto-vol.yml`؛ `volumes:` در سرفصل)؛ ارجاع به جلدِ دیگر با `theme/volume-xref.lua` به «بخش 4.2، جلدِ ۱» بدل می‌شود و شمارهٔ جلد روی جلد چاپ می‌شود. `chapters: "appendices"` جلدی فقط از پیوست‌ها می‌سازد |
+| `gen_label_numbers.py` | شمارهٔ بخش‌ها، شکل‌ها و تمرین‌ها برای همین ارجاع‌ها |
+| `check_overflow.py` | هر صفحه را رِندر می‌کند و جوهری را که از حاشیه بیرون زده، با نزدیک‌ترین متن، گزارش می‌کند (برای سندی که بیشترش فهرستِ کد است: `--block 83,529`) |
+| `lint_chapter.py` | وارسیِ فقط‌خواندنیِ منبع‌ها: برچسبِ تکراری یا تعریف‌نشده، ریاضی یا LaTeXِ خام درونِ جزیرهٔ چپ‌به‌راست، فاصله درونِ `$…$`، «ي/ك» عربی، منبعِ نمودار یا کدِ گم‌شده، نشانهٔ ترتیبِ بایت، واژهٔ لاتینِ بیرون از جزیرهٔ چپ‌به‌راست |
+| `check_coverage.py` | هر بندِ طرحِ کتاب به برچسبِ بخشی موجود نگاشته شده باشد (`outline/coverage.yml`) |
+| `check_readability.py` | بار خواندن هر درس: طول جمله، عددها، کادرها، ارجاع‌ها، شکل‌ها. گزارش است، نه هدف |
+| `check_terms.py` | لقب‌هایی که جای اصطلاح نشسته‌اند، عبارت‌های دوپهلو (`outline/picture-words.yml`) و اصطلاح‌هایی که فصلشان معرفی نکرده است |
+| `check_figures.py` | نمودار گم‌شده، سفید، یا کهنه‌تر از منبع یا داده‌اش |
+| `check_claims.py` | جای‌خالی‌های الگو؛ ادعاهایی مثل «کسی اندازه نگرفته است» |
+| `check_ledger.py`، `check_handover.py` | شناسهٔ فرض‌ها؛ مقدارهایی که فصل‌ها با نام از هم می‌گیرند |
+| `check_numbers.py`، `check_volumes.py` | کمکی: عددی که هیچ برنامه‌ای چاپ نکرده؛ جلد کهنه‌تر از فصل‌هایش |
+| `check_code_width.py` | کد و خروجی پهن‌تر از صفحهٔ چاپی |
+| `check_glyphs.py` | نویسه‌هایی که در صفحهٔ چاپی گم شده‌اند |
+| `tests/test_gates.py` | در نسخه‌ای از کتاب خطا می‌کارد و می‌سنجد که وارسی‌ها آن را بیابند |
+| `fig_words.py` | واژه‌های یک نمودار را به ترتیبِ خواندنِ راست‌به‌چپ چاپ می‌کند تا ترتیب با مختصات وارسی شود، نه با چشم |
+| `booklib.py` | یاری‌گرهای مشترکِ وارسی‌گرهای بالا (سرفصل، پرونده‌ها، برچسب‌ها) |
 | `fix_epub.py` | پس از هر رِندر اجرا می‌شود (قلابِ post-renderِ Quarto): EPUB را برای epubcheck/اپل/کیندل اصلاح می‌کند |
+| `fix_pdf_links.py` | پس از هر رِندر: پیوندهای پیش‌گفتار، و حذف نسخه‌های تکراری قلم‌ها از PDF |
 | `build_kindle_epub.py`، `kindle_math.py` | نسخهٔ کیندل را از روی EPUB می‌سازند |
 | `make_kindle_cover.py` | جلدِ تبلیغاتیِ KDP از روی `cover/cover.pdf` |
 | `verify_epub.py` | epubcheck، سقفِ اندازهٔ تصویرِ اپل، Kindle Previewer؛ `--install-tools` جاوا و epubcheck را می‌گیرد |
+| `build_app.py` | از وب‌سایت یک برنامهٔ آفلاینِ ویندوز و بستهٔ فروشگاه می‌سازد و سپس همهٔ صفحه‌ها را در آن باز می‌کند ([WINDOWS-APP.fa.md](WINDOWS-APP.fa.md)) |
 | `kindle_audit.py` | قاعده‌هایی از راهنمای انتشارِ کیندل که هیچ ابزارِ دیگری گزارش نمی‌کند |
 | `pdf_text_check.py` | آنچه یک نمایشگر از PDF کپی می‌کند؛ مقایسهٔ هندسیِ دو PDF (بخشِ ۵) |
 | `pdf_to_png.py` | رِستر کردنِ صفحه‌های PDF برای دیدن |
@@ -191,6 +215,7 @@ epubcheck و `kindle_audit.py` بررسی می‌شود.
 | گزینه | اثر |
 |---|---|
 | `--kindle-previewer` | EPUBِ کیندل را با Kindle Previewer هم تبدیل می‌کند (ویندوز/مک) و KPF را در `_book/kindle-preview/` نگه می‌دارد. EPUBِ اصلی تبدیل نمی‌شود: در کتابِ پرریاضی، Previewer ساعت‌ها روی MathMLِ آن می‌ماند |
+| `--windows-app` | نسخهٔ برنامهٔ ویندوز را هم در `_app/` می‌سازد و می‌آزماید ([WINDOWS-APP.fa.md](WINDOWS-APP.fa.md)) |
 | `--skip-render` | HTML/PDF/EPUBِ موجود در `_book/` را دوباره به کار می‌برد (فقط نسخهٔ کیندل، جلد و بررسی‌ها) |
 | `--force-diagrams` | همهٔ نمودارها را دوباره می‌سازد |
 | `--no-kindle`، `--no-verify` | آن گام‌ها را رد می‌کند |
@@ -199,10 +224,10 @@ epubcheck و `kindle_audit.py` بررسی می‌شود.
 
 | چه چیزی را تغییر دادید | چه اجرا کنید |
 |---|---|
-| متنِ فصل (`chapters/*.qmd`، `appendices/*.qmd`) | `quarto preview` برای پیش‌نمایشِ زندهٔ HTML؛ پیش از انتشار `python tools/build_all.py` |
+| متنِ فصل (`chapters/*.qmd`، `appendices/*.qmd`) | `python tools/draft.py 6 --to pdf` (فقط فصلِ ۶، در چند دقیقه)، سپس `python tools/check_overflow.py` و `python tools/lint_chapter.py 6`؛ `quarto preview` برای پیش‌نمایشِ زندهٔ HTML؛ پیش از انتشار `python tools/build_all.py` |
 | یک نمودار (`diagrams/*.tex`) | `python tools/build_all.py` (فقط همان نمودار را می‌سازد) یا `python tools/build_diagrams.py <نامِ-نمودار>` |
 | جلد (`cover/cover.tex`) | `python tools/build_cover.py`، سپس `cover.pdf` و `cover.png` را commit کنید |
-| سرفصل (`outline/chapters.yml`، اگر از آن استفاده می‌کنید) | `python tools/gen_stubs.py`. فقط فهرستِ میانِ دو سطرِ نشانگر را در `_quarto.yml` بازنویسی می‌کند؛ بقیهٔ `_quarto.yml` را دستی ویرایش کنید |
+| سرفصل (`outline/chapters.yml`، اگر از آن استفاده می‌کنید) | `python tools/gen_stubs.py`. فقط فهرستِ میانِ دو سطرِ نشانگر را در `_quarto-full.yml` بازنویسی می‌کند؛ بقیهٔ `_quarto.yml` را دستی ویرایش کنید. هنگامِ رِندر اجرایش نکنید: Quarto در طولِ رِندر پرونده‌های نمایه را می‌خواند |
 | یک بستهٔ LaTeX در `theme/preamble.tex` یا در یک نمودار | آن را به `tools/tex-packages.txt` بیفزایید (نامِ بسته، سپس فایلی که فراهم می‌کند) |
 | خط‌لولهٔ متنِ PDF (`theme/pdf-copytext.lua`) | `python tools/pdf_text_check.py OLD.pdf NEW.pdf --geometry`؛ سپس چند سطر را در Chrome، Edge و Firefox کپی کنید |
 
@@ -308,6 +333,9 @@ SVG پشتیبانی نمی‌کند (بندِ ۱۱٫۴٫۱۱). پس `build_kind
 
 ## ۷. تله‌ها (به بهای گزاف آموخته‌شده)
 
+تله‌هایی که در نوشتنِ یک کتابِ ۵۹فصلیِ چندجلدی با این گردش‌کار دیده شد (نشانه‌گذاریِ راست‌به‌چپ، TikZ/pgfplots، درج‌های Quarto، اسکریپت‌نویسی در ویندوز، واژگان، زمانِ ساخت) در [`docs/WORKFLOW.fa.md`](WORKFLOW.fa.md) آمده است؛ آنچه در زیر می‌آید دربارهٔ خودِ زنجیرهٔ ابزار است.
+
+- **هرگز دو رِندر را هم‌زمان اجرا نکنید**، و رِندرِ کلِ کتاب را با رِندرِ پیش‌نویس یا جلد هم‌زمان نکنید: هر دو `.quarto/` و پرونده‌های نمایه را با هم به کار می‌برند.
 - **هرگز قالب‌ها را تک‌تک رِندر نکنید.** هر `quarto render` نخست `_book/` را خالی می‌کند؛
   پس `quarto render --to pdf` وب‌سایت، EPUBها و فایل‌های کیندل را پاک می‌کند. یک
   `quarto render` (همهٔ قالب‌ها) یا `build_all.py` را اجرا کنید.
@@ -385,9 +413,9 @@ SVG پشتیبانی نمی‌کند (بندِ ۱۱٫۴٫۱۱). پس `build_kind
 **پیگیری‌شده (منبع):**
 - `chapters/`، `appendices/`، `index.qmd`، `outline/`، `glossary/`، `templates/`،
   `references.bib`
-- `diagrams/*.tex`، `theme/`، `tools/`، `fonts/`
+- `diagrams/*.tex`، `theme/`، `tools/`، `fonts/`، `app/`
 - `cover/` (`cover.tex`، `cover.pdf`، `cover.png`)
-- `_quarto.yml`، `requirements.txt`، `.gitattributes`، `.github/`، `docs/`
+- `_quarto.yml`، `requirements.txt`، `.gitattributes`، `.github/`، `.gitlab-ci.yml`، `site/`، `docs/`
 - `examples/`: خروجی‌های کتابِ نمونه که فقط `tools/update_examples.py` تازه‌شان می‌کند. در
   مخزنِ کتابِ خودتان پاکش کنید
 
@@ -395,8 +423,9 @@ SVG پشتیبانی نمی‌کند (بندِ ۱۱٫۴٫۱۱). پس `build_kind
 
 | مسیر | دوباره ساخته می‌شود با |
 |---|---|
-| `_book/`، `_site/` | `build_all.py`. هرگز این‌ها را از نادیده‌گرفتن خارج نکنید: برای کتابِ بزرگ روی‌هم حدودِ ۴۰۰ مگابایت‌اند و یک `.kpf` به‌تنهایی می‌تواند از سقفِ ۱۰۰ مگابایتیِ هر فایل در گیت‌هاب بزرگ‌تر شود، پس push رد می‌شود |
+| `_book/`، `_site/` | `build_all.py` و `site/assemble.sh`. در کتاب کوچک `_book/` نادیده گرفته می‌شود و در کتاب بسیار بزرگ commit می‌شود؛ «انتشار وب‌سایت» را در پایین ببینید |
 | `.quarto/` | Quarto |
+| `_app/`، `app/shell/bin/`، `app/shell/obj/` | `build_app.py` |
 | `.kindle-build/` | `build_kindle_epub.py` |
 | `.tools/` | `verify_epub.py --install-tools` |
 | `diagrams/*.pdf`، `*.svg`، `*.aux`، `*.log`، `*.xdv` | `build_all.py` |
@@ -416,9 +445,36 @@ SVG پشتیبانی نمی‌کند (بندِ ۱۱٫۴٫۱۱). پس `build_kind
 1. `python tools/build_all.py` را اجرا کنید. گامِ پایانیِ آن گزارش می‌دهد «the build left the
    git working tree as it found it».
 2. `git status` فقط فایل‌های منبعی را نشان می‌دهد که قصدِ تغییرشان را داشتید.
-3. commit و push کنید. CI نمودارها را می‌سازد، وب‌سایت و PDF و EPUB را رِندر می‌کند، EPUBِ
-   کیندل را می‌سازد، epubcheck را به‌عنوانِ دروازه اجرا می‌کند و وب‌سایت را منتشر می‌کند. این را
-   یک بار در *Settings → Pages → Source: GitHub Actions* فعال کنید.
+3. commit و push کنید. وب‌سایت با تنظیم‌های زیر خودش به‌روز می‌شود.
+
+### انتشار وب‌سایت: GitHub و GitLab
+
+| پرونده | کار |
+|---|---|
+| `.github/workflows/build.yml` | وقتی `_book/` commit **نشده**: وارسی، ساخت نمودارها، رِندر HTML و PDF و EPUB، نسخهٔ کیندل، epubcheck و انتشار روی GitHub Pages |
+| `.github/workflows/pages.yml` | وقتی `_book/` commit **شده**: همان پرونده‌ها را بی‌رِندر منتشر می‌کند. در هر دو حالت، اگر تنظیم کرده باشید، `main` را به GitLab کپی می‌کند |
+| `.gitlab-ci.yml` | همان وب‌سایت روی GitLab Pages: `_book/` commitشده، یا اگر نباشد رِندر نسخهٔ وب |
+| `site/assemble.sh` | وب‌سایت را سر هم می‌کند (کتاب، صفحهٔ حریم خصوصی، قلم‌ها) و اندازه‌اش را می‌سنجد. پیش از push بیازمایید: `sh site/assemble.sh _site` |
+
+هر کدام خودش نگاه می‌کند که `_book/index.html` commit شده است یا نه؛ پس فقط یکی منتشر می‌کند.
+
+**کدام راه؟** کار برخط در GitHub پس از ۶ ساعت قطع می‌شود. کتاب چندصدصفحه‌ای را می‌توان آنجا رِندر کرد. کتاب چندهزارصفحه‌ای را روی رایانهٔ خود با `build_all.py` بسازید و commit کنید:
+
+1. در `.gitignore` سطر `/_book/` را پاک کنید و `#` را از آغاز دو سطر `#/_book/…` زیر آن و سطر `#!/_book/**/*.html` بردارید.
+2. هیچ پرونده‌ای نباید به ۱۰۰ مگابایت برسد و کل وب‌سایت نباید به یک گیگابایت برسد.
+3. **پس از هر تغییر متن، `_book/` را دوباره بسازید و commit کنید،** وگرنه وب‌سایت کهنه می‌ماند. چون مخزن با هر بار بزرگ‌تر می‌شود، این کار را هنگام انتشار بکنید، نه هر روز.
+
+**یک بار در GitHub:** *Settings → Pages → Source: GitHub Actions*.
+
+**یک بار برای GitLab** (اختیاری؛ بدون آن، کار `mirror` فقط یک پیام می‌دهد):
+
+1. در GitLab یک پروژهٔ **خالی** و یک توکن با دسترسی `write_repository` بسازید و برای شاخهٔ `main` اجازهٔ force push بدهید (*Settings → Repository → Protected branches*).
+2. در GitHub، *Settings → Secrets and variables → Actions*، سه راز بیفزایید: `GITLAB_REPO_URL`، `GITLAB_USERNAME` و `GITLAB_TOKEN`. توکن را هرگز در پرونده‌ای ننویسید.
+3. پس از نخستین push، نشانی وب‌سایت در GitLab زیر *Deploy → Pages* است.
+
+این کار `main` را در GitLab **بازنویسی می‌کند**؛ آنجا هرگز commit نکنید.
+
+پس از انتشار، چند فصل، جست‌وجو، PDF و EPUB را در وب‌سایت باز کنید. اگر همهٔ صفحه‌ها را با برنامه می‌آزمایید، آهسته بیازمایید: پس از حدود ۳۰۰۰ درخواست سریع، GitHub پاسخ 429 می‌دهد که به معنی خرابی صفحه نیست.
 
 ---
 
@@ -433,8 +489,9 @@ SVG پشتیبانی نمی‌کند (بندِ ۱۱٫۴٫۱۱). پس `build_kind
 | `theme/preamble.tex`، `theme/pdf-copytext.lua` | متنِ PDFِ قابلِ کپی و جست‌وجو، نیم‌فاصله، اصلاحِ شمارهٔ صفحه. افزوده‌های خودتان به پیش‌درآمد را دوباره اعمال کنید |
 | `theme/epub.css`، `theme/epub-math.lua` | نسخهٔ EPUB |
 | `tools/` (کلِ پوشه)، `requirements.txt` | ابزارهای تازهٔ ساخت، بررسی و کیندل؛ سپس `pip install -r requirements.txt` |
-| `.github/workflows/build.yml`، `.gitattributes`، `.gitignore` | CI برای همهٔ نسخه‌ها، پایانِ سطرِ LF، پوشه‌های نادیده‌گرفتهٔ تازه |
-| `cover/` | نسخه‌های EPUB و کیندل جلد می‌خواهند |
+| `.github/workflows/`، `.gitlab-ci.yml`، `site/`، `.gitattributes`، `.gitignore` | انتشار روی GitHub و GitLab، پایانِ سطرِ LF، پوشه‌های نادیده‌گرفتهٔ تازه |
+| `cover/` | نسخه‌های EPUB و کیندل جلد می‌خواهند؛ `\CoverVolume` شمارهٔ جلد را چاپ می‌کند |
+| `outline/contract.md`، دستور کارها و استاندارد | روش کنونی؛ با تصمیم‌های خودتان یکی کنید، نه اینکه روی آن‌ها بنویسید |
 
 سپس در `_quarto.yml`ِ خودتان این‌ها را از `_quarto.yml`ِ قالب بیفزایید: قلابِ
 `project: post-render:`، فیلترِ `theme/epub-math.lua`، `cover-image:`، بلوکِ `language:` و کلِ

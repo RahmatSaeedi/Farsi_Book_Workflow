@@ -22,6 +22,7 @@
 
   Options:
     -WithKindlePreviewer       also install Amazon Kindle Previewer 4
+    -WithWindowsApp            also install the .NET SDK (docs\WINDOWS-APP.md)
     -GitName "Name" -GitEmail "you@example.com"
                                set your global git identity (needed to commit)
     -CheckOnly                 only run the final check
@@ -31,6 +32,7 @@
 #>
 param(
   [switch]$WithKindlePreviewer,
+  [switch]$WithWindowsApp,
   [string]$GitName,
   [string]$GitEmail,
   [switch]$CheckOnly
@@ -178,6 +180,12 @@ if (-not $CheckOnly) {
     Winget-Install 'Amazon.KindlePreviewer' 'Kindle Previewer' 'https://kdp.amazon.com/en_US/help/topic/G202131170'
   } else {
     Write-Host 'skipped (add -WithKindlePreviewer to install it)'
+  }
+
+  if ($WithWindowsApp) {
+    Step '.NET SDK (Windows app edition)'
+    if ((Have 'dotnet') -and (dotnet --list-sdks)) { Write-Host 'already installed' }
+    else { Winget-Install 'Microsoft.DotNet.SDK.10' '.NET SDK 10' 'https://dotnet.microsoft.com/download' }
   }
 
   Step '8/8 git settings'

@@ -1,0 +1,11 @@
+peak   formula (mm)   stepping Newton's law (mm)   dry friction (mm)
+   1      74.6426                  74.6426                 76.000
+   5      56.5685                  56.5685                 60.000
+  10      40.0000                  39.9999                 40.000
+  15      28.2843                  28.2842                 20.000
+  19      21.4355                  21.4354                  4.000
+  30      10.0000                   9.9999                  0.000
+  64       0.9473                   0.9473                  0.000
+period from the peaks: 0.993519 s; formula 0.993519 s
+friction force 0.0400 N; loss per oscillation 4F/k = 4.00 mm
+dry friction: at rest after 20 full oscillations, last peak 0.00 mm

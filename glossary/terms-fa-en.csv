@@ -1,10 +1,19 @@
-en,fa,notes
-Fourier transform,تبدیل فوریه,
-frequency,بسامد,
-damping ratio,نسبت میرایی,symbol zeta
-natural frequency,بسامد طبیعی,
-signal,سیگنال,transliterated
-filter,فیلتر,transliterated
-amplifier,تقویت‌کننده,
-gain,بهره,
-FFT,FFT,keep latin
+en,fa,abbr,notes,first_chapter
+amplitude,دامنه,,,2
+damping,میرایی,,,2
+viscous damping,میرایی گرانرو,,resisting force proportional to the speed,2
+damping coefficient,ضریب میرایی,,symbol c,2
+logarithmic decrement,کاهش لگاریتمی,,symbol delta,2
+dry friction,اصطکاک خشک,,also called Coulomb friction,2
+period,دوره,,not «پریود»,2
+natural angular frequency,بسامد زاویه‌ای طبیعی,,symbol omega_0,2
+critical damping,میرایی بحرانی,,,2
+damping ratio,نسبت میرایی,,symbol zeta,
+frequency,بسامد,,not «فرکانس»,
+natural frequency,بسامد طبیعی,,,
+Fourier transform,تبدیل فوریه,,,
+signal,سیگنال,,transliterated,
+filter,فیلتر,,transliterated,
+amplifier,تقویت‌کننده,,,
+gain,بهره,,,
+fast Fourier transform,تبدیل فوریه سریع,FFT,the abbreviation stays Latin,

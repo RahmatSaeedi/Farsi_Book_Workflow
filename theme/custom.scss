@@ -52,6 +52,9 @@ div.sourceCode { overflow-x: auto; max-width: 100%; }
   unicode-bidi: isolate;
 }
 
+// The reference list is mostly English.
+#refs, .csl-bib-body { direction: ltr; text-align: left; }
+
 // Headings keep Vazirmatn and RTL alignment.
 h1, h2, h3, h4, h5, h6 {
   font-family: "Vazirmatn", sans-serif;
@@ -63,3 +66,14 @@ figure, .figure, figcaption { text-align: center; }
 
 // Tables read right-to-left by default.
 table { direction: rtl; }
+
+// Narrow screens: wide tables and long numbered equations scroll in their own
+// box, and long links wrap, so the page never becomes wider than the phone.
+// (MathJax gives a numbered equation a fixed least width: the box AROUND it must scroll.)
+@media (max-width: 991.98px) {
+  #quarto-content table { display: block; max-width: 100%; overflow-x: auto; }
+  #quarto-content table th, #quarto-content table td { min-width: 5.5em; }
+  #quarto-content span.math.display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+  #quarto-content p, #quarto-content li, #quarto-content td, #quarto-content figcaption, #quarto-content .csl-entry, #quarto-content h1, #quarto-content h2, #quarto-content h3 { overflow-wrap: anywhere; }
+  #quarto-content a, #quarto-content code, #quarto-content em, #quarto-content .ltr { overflow-wrap: anywhere; white-space: normal; }
+}

@@ -1,0 +1,18 @@
+{
+  "amplitude_ratio_per_oscillation": {
+    "value": 0.933033,
+    "unit": "",
+    "tag": "computed",
+    "retrieved": "2026-12-23",
+    "note": "viscous damping only; amplitude halves in 10 oscillations (A-001)",
+    "source": "companion/ch02/damping.py"
+  },
+  "period_damped": {
+    "value": 0.993519,
+    "unit": "s",
+    "tag": "computed",
+    "retrieved": "2026-12-23",
+    "note": "mass 1 kg, stiffness 40 N/m (A-001), massless spring",
+    "source": "companion/ch02/damping.py"
+  }
+}

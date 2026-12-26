@@ -8,21 +8,32 @@ code, English terms) and carry **vector figures** with Persian labels. One sourc
 
 | Edition | File | Notes |
 |---|---|---|
-| Website | `_book/index.html` | deployed to GitHub Pages by CI |
+| Website | `_book/index.html` | published on GitHub Pages, and on GitLab Pages if you want |
 | Print PDF | `_book/<title>.pdf` | Persian text **copies, pastes and searches correctly** |
 | EPUB 3 | `_book/<title>.epub` | Apple Books, Google Play Books, Kobo; passes epubcheck |
 | Kindle | `_book/<ascii>-kindle.epub` + marketing cover | for Amazon KDP; audited against the Kindle guidelines |
+| Windows app | `_app/<exe>_<version>.msix` | an offline study guide for the Microsoft Store: [`docs/WINDOWS-APP.md`](docs/WINDOWS-APP.md) |
 
-Everything here was distilled from, and validated on, a 2,900-page, 228-figure Farsi
-engineering book. Copy this folder, drop in your content, and you have a working book in
-*any* technical subject.
+The aim is a book that **a reader can learn from**, not only one that builds. The toolchain
+comes from a 2,900-page book and a 59-chapter one; the writing method comes from a 73-chapter
+book whose first draft was correct, passed every check, and was still hard to follow. What was
+learned from rewriting it is built in here: a readability standard, a model chapter, three
+independent reviews, a pilot before anything else, and checks that run over the whole book.
+
+| To see | Open |
+|---|---|
+| how a lesson should read | [`chapters/02-model-chapter.qmd`](chapters/02-model-chapter.qmd), then [`outline/readability-standard.md`](outline/readability-standard.md) |
+| how to run the writing | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) |
+| what an AI assistant is told | [`CLAUDE.md`](CLAUDE.md), [`outline/writer-brief.md`](outline/writer-brief.md), [`outline/review-brief.md`](outline/review-brief.md) |
 
 **See the result first:** [`examples/`](examples/) holds the built sample book (PDF, EPUB,
 Kindle edition, cover, page previews).
 
 **Full toolchain and build guide: [`docs/BUILD.md`](docs/BUILD.md)**
-(فارسی: [`docs/BUILD.fa.md`](docs/BUILD.fa.md)). This README is the overview and the
-authoring guide.
+(فارسی: [`docs/BUILD.fa.md`](docs/BUILD.fa.md)). **How to write a large book with it -
+the process, the checks and the pitfalls: [`docs/WORKFLOW.md`](docs/WORKFLOW.md)**
+(فارسی: [`docs/WORKFLOW.fa.md`](docs/WORKFLOW.fa.md)). This README is the overview and
+the authoring guide.
 
 ---
 
@@ -74,19 +85,29 @@ and how each is installed: [`docs/BUILD.md` §3](docs/BUILD.md#3-the-toolchain).
 
 ```text
 .
-├── _quarto.yml                 # book config: title, chapter list, formats   — EDIT THIS
+├── _quarto.yml                 # book config: title, formats, filters   — EDIT THIS
+├── _quarto-full.yml            # the chapter list (profile "full"; written by gen_stubs.py)
+├── CLAUDE.md                   # ★ one page: binding rules and pointers for an AI assistant
 ├── index.qmd                   # preface / first page
 ├── chapters/                   # one .qmd per chapter
-│   └── 01-sample-chapter.qmd   # demonstrates every authoring convention
+│   ├── 01-sample-chapter.qmd   # markup cheat-sheet: every authoring convention
+│   └── 02-model-chapter.qmd, 02/  # ★ model chapter: how a lesson should teach
+├── companion/                  # tested programs behind every number (expected/ outputs), bookdata.py
+├── data/constants.yml          # constants, each with its source
 ├── references.bib              # BibTeX bibliography
 ├── cover/                      # cover.tex -> cover.pdf (print) + cover.png (web, EPUB)
-├── diagrams/                   # TikZ figures: figure-template.tex, sample-figure.tex, Makefile
-├── outline/chapters.yml        # optional: book structure for tools/gen_stubs.py
-├── templates/, glossary/       # chapter template; writing conventions + fa–en term list
+├── diagrams/                   # TikZ figures: _preamble.tex (shared styles), figure-template.tex, sample-figure.tex
+├── outline/                    # ★ chapters.yml, coverage.yml (structure, scope); decisions, status, story;
+│                               #   contract (for writers working at once), readability-standard, writer-brief, review-brief; ledger, picture-words; plans/
+├── templates/                  # chapter-template.qmd; long-chapter/; plans/ (plan, rulings, design studio)
+├── glossary/                   # writing conventions + fa–en term list
 ├── theme/
 │   ├── preamble.tex            # LuaLaTeX + babel bidi=basic + Vazirmatn (PDF)
 │   ├── pdf-copytext.lua        # ★ makes the PDF's Persian text copy/search correctly
 │   ├── ltr.lua                 # Pandoc filter: [..]{.ltr} islands -> correct per format
+│   ├── include-code.lua        # code and output printed from the tested files (start/end markers)
+│   ├── volume-xref.lua         # multi-volume editions: references into other volumes as text
+│   ├── heading-box.lua, chapter-number.lua   # headings stay with their box; chapter numbers in drafts
 │   ├── epub.css, epub-math.lua # EPUB: RTL + embedded font; math commands MathML lacks
 │   └── custom.scss, mathjax-config.html   # website
 ├── tools/
@@ -94,16 +115,27 @@ and how each is installed: [`docs/BUILD.md` §3](docs/BUILD.md#3-the-toolchain).
 │   ├── check_env.py            # ★ what is installed, and the fix for what is not
 │   ├── build_all.py            # ★ every edition, in the right order, with all checks
 │   ├── build_diagrams.py       # figures: LuaLaTeX -> PyMuPDF crop -> PDF + SVG
-│   ├── new_figure.py, check_diagrams.py, build_cover.py, gen_stubs.py
+│   ├── draft.py                # ★ one chapter (or a few) into _draft/, with page counts
+│   ├── check_chapter.py        # ★ every check for one chapter, before a writer reports
+│   ├── check_book.py           # ★ every source check over the whole book, in seconds
+│   ├── add_shared.py, slots.py # shared files and renders for many writers at once
+│   ├── check_*.py, lint_chapter.py   # the single checks (reading load, terms, figures, overflow, …)
+│   ├── build_volume.py         # one volume of a multi-volume edition
+│   ├── new_figure.py, check_diagrams.py, fig_words.py, build_cover.py, gen_stubs.py
 │   ├── fix_epub.py, build_kindle_epub.py, kindle_math.py, make_kindle_cover.py
+│   ├── build_app.py            # the Windows app edition (settings and sources in app/)
 │   ├── verify_epub.py, kindle_audit.py, pdf_text_check.py, pdf_to_png.py
 │   ├── source-fixes/           # optional repairs for common markup mistakes
 │   └── tex-packages.txt        # the TeX package list (setup, check and CI share it)
+├── app/                        # the Windows app: app.yml (settings), window, study features
 ├── fonts/                      # Vazirmatn .ttf + OFL license
 ├── docs/BUILD.md, BUILD.fa.md  # ★ toolchain, build workflow, pitfalls, git
+├── docs/WORKFLOW.md, .fa.md    # ★ how to write a large book: process, checks, lessons
 ├── examples/                   # ★ the built sample book: what the workflow produces
 ├── smoke-test.qmd              # one-page toolchain test
-└── .github/workflows/build.yml # CI: build, validate, deploy to GitHub Pages
+├── site/                       # assemble.sh (the website from _book/), privacy.html (Windows app)
+├── .gitlab-ci.yml              # GitLab Pages
+└── .github/workflows/          # build.yml (render online) or pages.yml (publish a committed _book/; GitLab mirror)
 ```
 
 What each tool does: [`docs/BUILD.md` §3.4](docs/BUILD.md#34-every-tool-in-tools).
@@ -115,16 +147,18 @@ What each tool does: [`docs/BUILD.md` §3.4](docs/BUILD.md#34-every-tool-in-tool
 1. Edit `_quarto.yml`: `title`, `subtitle`, `author`.
 2. Edit the three text lines in `cover/cover.tex` (or replace the artwork), run
    `python tools/build_cover.py`, and commit `cover.pdf` and `cover.png`.
-3. Replace `index.qmd` and `chapters/01-sample-chapter.qmd` with your content. Keep the
-   sample around as a cheat-sheet until the conventions are familiar. New chapters can
-   start from `templates/chapter-template.qmd`.
-4. List your chapters. Either:
-   - **by hand** in `_quarto.yml` under `book: chapters:` (then delete `outline/` and the two
-     marker comments), or
-   - **from an outline**: describe the book in `outline/chapters.yml` and run
-     `python tools/gen_stubs.py`. It creates a stub for every chapter that has no file yet
-     and rewrites only the chapter list between the marker comments in `_quarto.yml`.
-     Recommended for a book with parts and dozens of chapters.
+3. Settle `outline/decisions.md` with the author: the reader, the depth, the scope, the
+   spelling. Then replace `index.qmd`. Keep chapter 1 (markup) and chapter 2 (how a lesson
+   teaches) until your own pilot chapter is approved. New chapters start from
+   `templates/long-chapter/` or `templates/chapter-template.qmd`.
+4. Describe the book in `outline/chapters.yml` (parts, chapters, volumes) and
+   `outline/coverage.yml` (every item of your plan), and run `python tools/gen_stubs.py`. It
+   creates a stub for every chapter that has no file yet and rewrites only the chapter list
+   between the marker comments in `_quarto-full.yml`. The drafts, volumes and all checks read
+   this outline. No minimum pages: they produce padding.
+   While writing, render one chapter at a time with `python tools/draft.py 3 --to pdf`
+   and follow the per-chapter loop of [`docs/WORKFLOW.md`](docs/WORKFLOW.md) §3. **Write one
+   pilot chapter and let the author read it in print before writing any other.**
 5. Add figures under `diagrams/` and references to `references.bib`.
 6. Delete `examples/` (the sample book's committed outputs).
 7. Nothing in `theme/`, `tools/` or `fonts/` is subject-specific. If a chapter needs another
@@ -259,10 +293,17 @@ full list: [`docs/BUILD.md` §5](docs/BUILD.md#5-copy-paste-and-search-in-the-pd
 
 ## Deploy
 
-`.github/workflows/build.yml` builds the figures, renders HTML + PDF + EPUB, builds the
-Kindle EPUB, runs epubcheck as a gate and deploys the site to **GitHub Pages** on every push
-to `main`. To enable it, push the repository and set *Settings → Pages → Source* to
-**GitHub Actions**.
+On every push to `main` the website goes to **GitHub Pages**, one of two ways; the workflows
+choose by themselves:
+
+- `_book/` is not committed (this template, small books): `build.yml` renders everything online
+  and runs epubcheck as a gate.
+- `_book/` is committed (books of thousands of pages): `pages.yml` publishes exactly the files
+  you built and checked.
+
+Set *Settings → Pages → Source* to **GitHub Actions** once. With three secrets, `pages.yml` also
+copies the repository to **GitLab**, where `.gitlab-ci.yml` publishes the same website. Settings
+and limits: [`docs/BUILD.md` §8](docs/BUILD.md#publishing-the-website-github-and-gitlab).
 
 ---
 
@@ -277,6 +318,22 @@ to `main`. To enable it, push the repository and set *Settings → Pages → Sou
 | `quarto render` per format (each one deleting the others' output) | `tools/build_all.py` |
 | no validation | epubcheck, Apple image limit, Kindle audit, Kindle Previewer |
 | mirrored page numbers on pages that break inside a code block | fixed in `theme/preamble.tex` |
+| every check needed a full-book render | `tools/draft.py` (one chapter in minutes), `check_overflow.py`, `lint_chapter.py`, `check_coverage.py` |
+| an LTR span starting with `+`, `-` or a dash stopped the PDF ("Missing number") | fixed in `theme/ltr.lua` |
+| Ω and arrows silently missing from the PDF | glyph fallback to Latin Modern in `theme/preamble.tex` |
+| 78-column program output wrapped; ToC page numbers past the margin after page 999 | code at `\scriptsize`; wider page-number box |
+| code pasted into the chapter by hand | `theme/include-code.lua` prints the tested file (or a marked part of it) |
+| one book, one PDF | multi-volume editions: `tools/build_volume.py` + `theme/volume-xref.lua` |
+| a Persian sentence with a Latin word reversed inside a figure node | `\NodeRTL` in `diagrams/_preamble.tex` (shared figure styles) |
+| Windows paths broke the Kindle equation step | fixed in `tools/build_kindle_epub.py` |
+| page budgets and minimums, one fixed mould for every lesson | no minimum anywhere; `outline/readability-standard.md`, a model chapter, a pilot first |
+| one self-check by the writer | three independent reviews and one list of rulings |
+| each check run by hand, chapter by chapter | `tools/check_book.py` over the whole book, also in CI and before every full build |
+| one writer after another, one render at a time | `outline/contract.md`, `tools/add_shared.py`, isolated renders (`tools/slots.py`), `tools/check_chapter.py` |
+| "a figure in Chapter 4, volume 1" in another volume | the exact number: «شکل 4.2، جلدِ ۱»; a numbered cover for each volume |
+| one GitHub workflow that renders the book | rendering online or publishing the committed book; a GitLab mirror and GitLab Pages |
+| formulas in Kindle text displayed backwards; pages wider than a phone | fixed in `tools/build_kindle_epub.py` and `theme/custom.scss` |
+| "µ" and "⁻¹" lost in print without a message | fixed in `theme/preamble.tex`; `tools/check_glyphs.py` reports lost characters |
 
 Moving an existing book to this version: [`docs/BUILD.md` §9](docs/BUILD.md#9-moving-a-book-from-the-old-version-of-this-workflow).
 
@@ -295,14 +352,18 @@ Moving an existing book to this version: [`docs/BUILD.md` §9](docs/BUILD.md#9-m
 
 | نسخه | فایل | توضیح |
 |---|---|---|
-| وب‌سایت | `_book/index.html` | CI آن را روی GitHub Pages منتشر می‌کند |
+| وب‌سایت | `_book/index.html` | روی GitHub Pages و اگر بخواهید GitLab Pages منتشر می‌شود |
 | PDFِ چاپی | `_book/<عنوان>.pdf` | متنِ فارسی **درست کپی، چسبانده و جست‌وجو می‌شود** |
 | EPUB 3 | `_book/<عنوان>.epub` | Apple Books، Google Play Books، Kobo؛ epubcheck را می‌گذراند |
 | کیندل | `_book/<ascii>-kindle.epub` و جلدِ تبلیغاتی | برای Amazon KDP؛ با راهنمای کیندل ممیزی می‌شود |
+| برنامهٔ ویندوز | `_app/<exe>_<version>.msix` | راهنمای مطالعهٔ آفلاین برای Microsoft Store: [`docs/WINDOWS-APP.fa.md`](docs/WINDOWS-APP.fa.md) |
 
-همه‌چیزِ این قالب از یک کتابِ مهندسیِ فارسیِ ۲٬۹۰۰ صفحه‌ای با ۲۲۸ نمودار گرفته و روی همان
-آزموده شده است. این پوشه را کپی کنید، محتوای خود را بگذارید و در **هر** موضوعِ فنی یک کتابِ
-کارکن دارید.
+هدف، کتابی است که **خواننده از آن یاد بگیرد**، نه فقط کتابی که ساخته شود. زنجیرهٔ ابزار از دو
+کتاب بزرگ آمده و روش نوشتن از کتابی ۷۳فصلی که پیش‌نویس نخستش درست بود، همهٔ وارسی‌ها را گذراند،
+و باز هم دنبال کردنش دشوار بود. درس‌های بازنویسی آن در این قالب است: استاندارد خوانایی
+([`outline/readability-standard.md`](outline/readability-standard.md))، یک **فصل الگو**
+([`chapters/02-model-chapter.qmd`](chapters/02-model-chapter.qmd))، سه بازبینی مستقل، و یک فصل
+آزمایشی پیش از هر فصل دیگر.
 
 **نخست نتیجه را ببینید:** پوشهٔ [`examples/`](examples/) کتابِ نمونهٔ ساخته‌شده را دارد (PDF،
 EPUB، نسخهٔ کیندل، جلد و پیش‌نمایشِ صفحه‌ها).
@@ -353,36 +414,46 @@ python tools\build_all.py      # همهٔ نسخه‌ها و همهٔ بررسی
 
 همان درختی است که در بخشِ انگلیسی (*Project structure*) آمده. مهم‌ترین‌ها:
 
-- `_quarto.yml` — پیکربندیِ کتاب (عنوان، فهرستِ فصل‌ها، قالب‌ها)؛ **این را ویرایش کنید**.
+- `_quarto.yml` — پیکربندیِ کتاب (عنوان، قالب‌ها، فیلترها)؛ **این را ویرایش کنید**.
+- `_quarto-full.yml` — فهرستِ فصل‌ها (نمایهٔ «full»؛ `tools/gen_stubs.py` آن را می‌نویسد).
+- `CLAUDE.md` — یک صفحه: قاعده‌های الزام‌آور و نشانی پرونده‌ها برای دستیار هوش مصنوعی.
+- `companion/`، `data/` — برنامه‌های آزموده پشت عددها، و ثابت‌ها با منبع.
 - `index.qmd`، `chapters/`، `references.bib` — محتوا.
 - `cover/` — جلد: `cover.tex` ← `cover.pdf` (چاپ) و `cover.png` (وب و EPUB).
-- `diagrams/` — نمودارهای TikZ (`figure-template.tex`، `sample-figure.tex`).
-- `outline/chapters.yml` — اختیاری: ساختارِ کتاب برای `tools/gen_stubs.py`.
-- `templates/`، `glossary/` — الگوی فصل؛ قراردادهای نگارش و واژه‌نامهٔ فا–en.
+- `diagrams/` — نمودارهای TikZ (`_preamble.tex` با سبک‌های مشترک، `figure-template.tex`، `sample-figure.tex`).
+- `outline/` — ساختار و پوشش کتاب، تصمیم‌ها، وضعیت، داستان، **استاندارد خوانایی**، دستور کار نگارنده و بازبین‌ها.
+- `templates/` — `chapter-template.qmd` و `long-chapter/` (پروندهٔ اصلی و پرونده‌های بخش).
+- `glossary/` — قراردادهای نگارش و واژه‌نامهٔ فا–en.
 - `theme/` — `preamble.tex` (PDF)، **`pdf-copytext.lua`** (کپی/جست‌وجوی PDF)، `ltr.lua`
-  (جزیره‌های چپ‌به‌راست)، `epub.css` و `epub-math.lua` (EPUB)، `custom.scss` و
-  `mathjax-config.html` (وب).
+  (جزیره‌های چپ‌به‌راست)، `include-code.lua` (کد و خروجی از پرونده‌های آزموده)،
+  `volume-xref.lua` (ارجاع به جلدِ دیگر)، `epub.css` و `epub-math.lua` (EPUB)، `custom.scss`
+  و `mathjax-config.html` (وب).
 - `tools/` — **`setup_windows.ps1`** (نصبِ همهٔ ابزارها)، **`check_env.py`** (بررسیِ محیط)،
-  **`build_all.py`** (ساختِ همهٔ نسخه‌ها با بررسی‌ها) و ابزارهای نمودار، جلد، EPUB، کیندل و
-  اعتبارسنجی. کارِ هر کدام: بخشِ ۳٫۴ِ [`docs/BUILD.fa.md`](docs/BUILD.fa.md).
+  **`build_all.py`** (ساختِ همهٔ نسخه‌ها با بررسی‌ها)، **`draft.py`** (یک فصل در چند دقیقه)،
+  **`check_book.py`** (همهٔ وارسی‌های منبع روی کل کتاب)، **`check_overflow.py`**،
+  `build_volume.py` (یک جلد) و ابزارهای نمودار، جلد، EPUB، کیندل و اعتبارسنجی. کارِ هر کدام:
+  بخشِ ۳٫۴ِ [`docs/BUILD.fa.md`](docs/BUILD.fa.md).
 - `docs/BUILD.fa.md`، `docs/BUILD.md` — زنجیرهٔ ابزار، گردشِ کارِ ساخت، تله‌ها و گیت.
+- `docs/WORKFLOW.fa.md`، `docs/WORKFLOW.md` — **روندِ نوشتنِ کتابِ بزرگ**: حلقهٔ هر فصل، وارسی‌ها و درس‌ها.
 - `examples/` — کتابِ نمونهٔ ساخته‌شده: آنچه این گردشِ‌کار تولید می‌کند.
 - `smoke-test.qmd` — آزمونِ یک‌صفحه‌ایِ زنجیرهٔ ابزار.
-- `.github/workflows/build.yml` — CI: ساخت، اعتبارسنجی و انتشار روی GitHub Pages.
+- `.github/workflows/`، `.gitlab-ci.yml`، `site/` — ساخت و انتشار روی GitHub Pages و GitLab Pages.
 
 ## آغازِ کتابِ خودتان
 
 ۱. در `_quarto.yml` مقدارهای `title`، `subtitle` و `author` را بنویسید.
 ۲. سه سطرِ متن را در `cover/cover.tex` عوض کنید (یا طرحِ خودتان را بگذارید)،
    `python tools/build_cover.py` را اجرا کنید و `cover.pdf` و `cover.png` را commit کنید.
-۳. `index.qmd` و `chapters/01-sample-chapter.qmd` را با محتوای خود جایگزین کنید. فصلِ نمونه
-   را تا آشنا شدن با قراردادها به‌عنوانِ برگهٔ راهنما نگه دارید. فصلِ تازه می‌تواند از
-   `templates/chapter-template.qmd` آغاز شود.
-۴. فصل‌ها را فهرست کنید. یا **دستی** در `_quarto.yml` زیرِ `book: chapters:` (در این صورت
-   `outline/` و دو سطرِ نشانگر را پاک کنید)، یا **از روی سرفصل**: کتاب را در
-   `outline/chapters.yml` توصیف و `python tools/gen_stubs.py` را اجرا کنید. این ابزار برای هر
-   فصلی که فایل ندارد اسکلت می‌سازد و فقط فهرستِ میانِ دو نشانگر را در `_quarto.yml` بازنویسی
-   می‌کند. برای کتابِ چندبخشی با ده‌ها فصل، راهِ دوم بهتر است.
+۳. نخست `outline/decisions.md` را با نویسنده پر کنید: خواننده، عمق، دامنه، رسم‌الخط. سپس
+   `index.qmd` را عوض کنید. فصل ۱ (برگهٔ نشانه‌گذاری) و فصل ۲ (درس چگونه آموزش می‌دهد) را تا
+   تأیید فصل آزمایشی خودتان نگه دارید. فصل تازه از `templates/long-chapter/` یا
+   `templates/chapter-template.qmd` آغاز می‌شود.
+۴. کتاب را در `outline/chapters.yml` و همهٔ بندهای طرح را در `outline/coverage.yml` توصیف و
+   `python tools/gen_stubs.py` را اجرا کنید. این ابزار برای هر فصلی که فایل ندارد اسکلت
+   می‌سازد و فهرست فصل‌ها را در `_quarto-full.yml` بازنویسی می‌کند. حداقل صفحه تعیین نکنید.
+   هنگام نوشتن، هر فصل را جدا با `python tools/draft.py 3 --to pdf` بسازید و حلقهٔ بخش ۳
+   [`docs/WORKFLOW.fa.md`](docs/WORKFLOW.fa.md) را دنبال کنید. **پیش از هر فصل دیگر، یک فصل
+   آزمایشی بنویسید تا نویسنده آن را چاپ‌شده بخواند.**
 ۵. نمودارها را زیرِ `diagrams/` و منابع را در `references.bib` بیفزایید.
 ۶. پوشهٔ `examples/` را پاک کنید (خروجی‌های commitشدهٔ کتابِ نمونه).
 ۷. هیچ‌چیز در `theme/`، `tools/` و `fonts/` وابسته به موضوع نیست. اگر فصلی بستهٔ LaTeXِ
@@ -506,10 +577,11 @@ python tools/pdf_text_check.py _book/BOOK.pdf --page 3     # آنچه PyMuPDF و
 
 ## استقرار
 
-`.github/workflows/build.yml` در هر push به `main` نمودارها را می‌سازد، HTML و PDF و EPUB را
-رِندر می‌کند، EPUBِ کیندل را می‌سازد، epubcheck را به‌عنوانِ دروازه اجرا می‌کند و سایت را روی
-**GitHub Pages** منتشر می‌کند. برای فعال‌سازی، مخزن را push کنید و در
-*Settings → Pages → Source* گزینهٔ **GitHub Actions** را بگذارید.
+در هر push به `main` وب‌سایت روی **GitHub Pages** می‌رود. اگر `_book/` commit نشده باشد،
+`build.yml` همه‌چیز را برخط می‌سازد و epubcheck دروازهٔ آن است؛ اگر commit شده باشد (کتاب‌های
+چندهزارصفحه‌ای)، `pages.yml` همان پرونده‌ها را منتشر می‌کند. در *Settings → Pages → Source*
+یک بار **GitHub Actions** را بگذارید. با سه راز، مخزن به **GitLab** هم کپی و همان وب‌سایت با
+`.gitlab-ci.yml` آنجا منتشر می‌شود: [`docs/BUILD.fa.md`](docs/BUILD.fa.md)، بخش ۸.
 
 ## چه چیزی نسبت به نسخهٔ نخستِ این قالب عوض شده
 
@@ -522,5 +594,15 @@ python tools/pdf_text_check.py _book/BOOK.pdf --page 3     # آنچه PyMuPDF و
 | `quarto render` جدا برای هر قالب (که خروجیِ بقیه را پاک می‌کرد) | `tools/build_all.py` |
 | بدونِ اعتبارسنجی | epubcheck، سقفِ تصویرِ اپل، ممیزیِ کیندل، Kindle Previewer |
 | شمارهٔ صفحهٔ آینه‌شده در صفحه‌هایی که درونِ بلوکِ کد می‌شکنند | در `theme/preamble.tex` رفع شده |
+| هر وارسی رِندرِ کلِ کتاب را می‌خواست | `tools/draft.py` (یک فصل در چند دقیقه)، `check_overflow.py`، `lint_chapter.py`، `check_coverage.py` |
+| جزیرهٔ چپ‌به‌راستی که با `+`، `-` یا خط‌تیره آغاز شود PDF را می‌ایستاند («Missing number») | در `theme/ltr.lua` رفع شده |
+| Ω و پیکان‌ها بی‌صدا از PDF می‌افتادند | جایگزینیِ قلم با Latin Modern در `theme/preamble.tex` |
+| خروجیِ ۷۸ نویسه‌ای می‌شکست؛ شمارهٔ صفحهٔ فهرست پس از صفحهٔ ۹۹۹ بیرون می‌زد | کد با `\scriptsize`؛ جای پهن‌ترِ شمارهٔ صفحه |
+| کد دستی در فصل کپی می‌شد | `theme/include-code.lua` پروندهٔ آزموده (یا بخشِ نشان‌دارِ آن) را چاپ می‌کند |
+| یک کتاب، یک PDF | نسخه‌های چندجلدی: `tools/build_volume.py` و `theme/volume-xref.lua` |
+| جملهٔ فارسیِ دارای واژهٔ لاتین درونِ گرهٔ نمودار وارونه می‌شد | `\NodeRTL` در `diagrams/_preamble.tex` (سبک‌های مشترکِ نمودار) |
+| نگارنده‌ها و رِندرها یکی پس از دیگری | `outline/contract.md`، `tools/add_shared.py`، رِندر جداگانه و `tools/check_chapter.py` |
+| فرمول‌های متن در کیندل وارونه نمایش داده می‌شد | در `tools/build_kindle_epub.py` رفع شده |
+| مسیرهای ویندوز گامِ معادله‌های کیندل را می‌شکستند | در `tools/build_kindle_epub.py` رفع شده |
 
 انتقالِ یک کتابِ موجود به این نسخه: بخشِ ۹ِ [`docs/BUILD.fa.md`](docs/BUILD.fa.md).

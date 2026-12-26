@@ -1,0 +1,14 @@
+% Chapter 2, lesson 1: amplitude against the number of oscillations for two kinds of drag.
+\input{_preamble}
+\begin{document}
+\babelsublr{\begin{tikzpicture}[>=Stealth, font=\small]
+  \begin{axis}[bookplot, width=120mm, height=66mm, xmin=0, xmax=41, ymin=0, ymax=88,
+      xtick={0,10,20,30,40}, ytick={0,20,40,60,80},
+      xlabel={شمار نوسان‌ها}, ylabel={دامنه (میلی‌متر)}]
+    \addplot[s1, mark=*, mark size=1.1pt, mark options={solid}] table[col sep=comma, x=n, y=viscous] {data/ch02-peaks.csv};
+    \addplot[s2, mark=square*, mark size=1pt, mark options={solid}] table[col sep=comma, x=n, y=dry] {data/ch02-peaks.csv};
+    \node[anchor=west, text=cInk, align=right] at (axis cs:20,30) {مقاومت متناسب با سرعت:\\نسبت ثابت};
+    \node[anchor=west, text=cInk, align=right] at (axis cs:4.5,76) {اصطکاک خشک: کاهش ثابت};
+  \end{axis}
+\end{tikzpicture}}
+\end{document}

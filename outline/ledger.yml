@@ -1,0 +1,15 @@
+# =====================================================================
+#  LEDGER - assumptions (A-), decisions (D-) and open questions (U-).
+#  Checked by:  python tools/check_ledger.py   (--next prints the next free number)
+#
+#  An id never appears in a lesson: the reader meets it only in the chapter's data
+#  section. When several writers work at once, give each chapter a block of numbers:
+#  a free number is not an owned number.
+#  The author's own decisions are kept word for word in outline/decisions.md.
+# =====================================================================
+# blocks:
+#   2: [1, 19]
+#   3: [20, 39]
+
+entries:
+  - {id: A-001, chapter: 2, date: "2026-12-23", text: "Spring balance of the model chapter: 1 kg, 40 N/m, 80 mm, half in 10 oscillations (2 with the vane), readable at 1 mm. Chosen for teaching."}

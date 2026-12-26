@@ -1,0 +1,65 @@
+# GitLab Pages: the same website as on GitHub. .github/workflows/pages.yml copies main here
+# after every push to GitHub (settings: docs/BUILD.md, section 8).
+#
+#   pages    publishes _book/: the committed one, or the one that `render` has just built
+#   render   only when _book/ is NOT committed: renders the web edition (no PDF, no EPUB).
+#            For a small book; a large one is built on your computer and committed.
+stages:
+  - build
+  - deploy
+
+render:
+  stage: build
+  image: debian:bookworm-slim
+  timeout: 3h
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+    OSFONTDIR: "$CI_PROJECT_DIR/fonts"
+  cache:
+    key: pip
+    paths:
+      - .cache/pip/
+  script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends curl ca-certificates git make python3 python3-venv fontconfig perl xz-utils
+    - |
+      set -eu
+      DEB_URL="$(curl -fsSL https://api.github.com/repos/quarto-dev/quarto-cli/releases/latest | python3 -c 'import sys, json; print(next(a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith("-linux-amd64.deb")))')"
+      curl -fSL -o /tmp/quarto.deb "$DEB_URL"
+      apt-get install -y --no-install-recommends /tmp/quarto.deb
+      quarto install tinytex --no-prompt
+      TLMGR="$(find "$HOME/.TinyTeX/bin" -maxdepth 2 -name tlmgr | head -n1)"
+      python3 -m venv .venv
+      export PATH="$PWD/.venv/bin:$(dirname "$TLMGR"):$PATH" QUARTO_PYTHON="$PWD/.venv/bin/python"
+      tlmgr update --self
+      tlmgr install $(grep -v '^\s*#' tools/tex-packages.txt | awk 'NF {print $1}')
+      luaotfload-tool --update --force
+      python -m pip install -r requirements.txt
+      make -C diagrams PYTHON="$PWD/.venv/bin/python"
+      quarto render --to html
+  artifacts:
+    paths:
+      - _book
+    expire_in: 1 day
+  rules:
+    - exists:
+        - _book/index.html
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+pages:
+  stage: deploy
+  image: alpine:3
+  needs:
+    - job: render
+      optional: true
+  variables:
+    GIT_DEPTH: "1"
+  script:
+    - sh site/assemble.sh public
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 day
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

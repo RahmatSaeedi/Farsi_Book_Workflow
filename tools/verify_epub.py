@@ -273,13 +273,18 @@ def run_previewer(exe: str, epub: str, outdir: str, keep_dir: str | None = None)
               "Enhanced Typesetting Status"):
         if k in info:
             print(f"    {k}: {info[k]}")
-    # the per-book log lists the errors/warnings behind the counts
+    # the per-book log lists the errors/warnings behind the counts. An internal
+    # error of the converter can stand there while the summary counts 0 errors.
+    log_errors = 0
     for log in glob.glob(os.path.join(outdir, "Logs", "*.csv")):
         with open(log, encoding="utf-8-sig", errors="replace") as fh:
-            for row in fh.read().splitlines()[1:21]:
-                print(f"    log: {row}")
+            body = fh.read().splitlines()[1:]
+        log_errors += sum(row.lstrip().lower().startswith('"error"') for row in body)
+        for row in body[:20]:
+            print(f"    log: {row}")
     ok = (info.get("Conversion Status", "").lower().startswith("success")
-          and info.get("Error Count", "0").strip() in ("0", ""))
+          and info.get("Error Count", "0").strip() in ("0", "")
+          and log_errors == 0)
     if ok and keep_dir:
         # the converted book is what Kindle Previewer opens (and KDP accepts)
         os.makedirs(keep_dir, exist_ok=True)

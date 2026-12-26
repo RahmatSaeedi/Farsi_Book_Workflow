@@ -32,6 +32,7 @@ nameref         nameref.sty      # split out of hyperref in TeX Live 2026
 koma-script     scrreprt.cls
 lm              lmodern.sty
 lm-math         latinmodern-math.otf
+newtx           TeXGyreTermesX-Regular.otf   # superscript minus: cm⁻¹ (theme/preamble.tex)
 bookmark        bookmark.sty
 booktabs        booktabs.sty
 caption         caption.sty
@@ -50,3 +51,5 @@ tcolorbox       tcolorbox.sty
 tikzfill        tikzfill.sty
 trimspaces      trimspaces.sty
 upquote         upquote.sty
+#   circuit symbols in the figures (diagrams/_preamble.tex):
+circuitikz      circuitikz.sty

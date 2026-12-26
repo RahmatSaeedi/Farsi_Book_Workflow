@@ -1,0 +1,95 @@
+name: publish
+
+# Two jobs that do not render anything:
+#
+#   mirror   copies main to GitLab, where .gitlab-ci.yml publishes the same website.
+#            Skipped until the secrets GITLAB_REPO_URL, GITLAB_USERNAME, GITLAB_TOKEN exist.
+#            It OVERWRITES main on GitLab: never commit there.
+#   deploy   publishes the built book that is committed in _book/ on GitHub Pages, so readers
+#            get exactly the files that tools/build_all.py built and checked. After changing
+#            the text, rebuild _book/ and commit it, or the website stays as it was.
+#            Skipped when _book/ is not committed: then build.yml renders the book and deploys.
+#
+# Which way for which book, and the one-time settings: docs/BUILD.md, section 8.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Is the built book committed? Then pages.yml publishes it as it is; if not, build.yml renders it.
+  mode:
+    runs-on: ubuntu-latest
+    outputs:
+      committed: ${{ steps.look.outputs.committed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: /_book/index.html
+          sparse-checkout-cone-mode: false
+      - id: look
+        run: |
+          if [ -s _book/index.html ]; then committed=true; else committed=false; fi
+          echo "committed=$committed" >> "$GITHUB_OUTPUT"
+          echo "::notice::_book/ committed: $committed"
+
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Mirror repository to GitLab
+        env:
+          GITLAB_REPO_URL: ${{ secrets.GITLAB_REPO_URL }}
+          GITLAB_USERNAME: ${{ secrets.GITLAB_USERNAME }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GITLAB_REPO_URL" ] || [ -z "$GITLAB_USERNAME" ] || [ -z "$GITLAB_TOKEN" ]; then
+            echo "::notice::GitLab mirror skipped: its three secrets are not set."
+            exit 0
+          fi
+          git remote add gitlab "$GITLAB_REPO_URL"
+          BASIC_AUTH="$(printf '%s:%s' "$GITLAB_USERNAME" "$GITLAB_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$BASIC_AUTH"
+          git -c "http.extraHeader=AUTHORIZATION: Basic ${BASIC_AUTH}" push --force gitlab "HEAD:refs/heads/main"
+          git -c "http.extraHeader=AUTHORIZATION: Basic ${BASIC_AUTH}" push --force --tags gitlab
+
+  deploy:
+    needs: mode
+    if: github.ref == 'refs/heads/main' && needs.mode.outputs.committed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble the website
+        run: sh site/assemble.sh _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

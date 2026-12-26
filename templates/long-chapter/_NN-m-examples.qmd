@@ -1,0 +1,37 @@
+## مثال‌های حل‌شده {#sec-chNN-examples}
+
+<!--
+  Fading: the first example is complete, the next leaves one step to the reader, the last
+  gives only the plan and the answer. New numbers or a new situation, never a lesson told
+  twice. Write «تفسیر» while looking at the program's output, never from memory.
+-->
+
+::: {#exm-chNN-first}
+## «عنوان کوتاه»
+
+**پرسش.** «...»
+
+**پاسخ.** «همه گام‌ها، با یکا.»
+
+**تفسیر.** «این عدد چه تصمیمی را عوض می‌کند و تا کجا معتبر است.»
+:::
+
+::: {#exm-chNN-second}
+## «عنوان کوتاه»
+
+**پرسش.** «...»
+
+**پاسخ.** «گام‌ها، جز یکی.»
+
+**گام شما.** «گام باقی‌مانده.» (پاسخ در @sec-chNN-solutions)
+:::
+
+::: {#exm-chNN-third}
+## «عنوان کوتاه»
+
+**پرسش.** «...»
+
+**نقشه راه.** «...»
+
+**پاسخ.** «فقط پاسخ پایانی.»
+:::

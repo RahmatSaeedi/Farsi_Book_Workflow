@@ -1,0 +1,16 @@
+% Chapter 2, lesson 2: how much longer the period is, against the oscillations to one half.
+\input{_preamble}
+\begin{document}
+\babelsublr{\begin{tikzpicture}[>=Stealth, font=\small]
+  \begin{axis}[bookplot, width=120mm, height=66mm, xmode=log, ymode=log,
+      xmin=0.45, xmax=22, ymin=0.001, ymax=5,
+      xtick={0.5,1,2,5,10,20}, xticklabels={0.5,1,2,5,10,20},
+      ytick={0.001,0.01,0.1,1}, yticklabels={0.001,0.01,0.1,1},
+      xlabel={شمار نوسان‌ها تا نصف شدن دامنه}, ylabel={افزایش دوره (درصد)}]
+    \addplot[s1] table[col sep=comma, x=nhalf, y=percent] {data/ch02-period.csv};
+    \addplot[only marks, mark=*, mark size=2.2pt, color=c2] coordinates {(10,0.0060846) (1,0.6067)};
+    \node[anchor=south west, text=cInk] at (axis cs:10,0.0068) {ترازوی ما};
+    \node[anchor=south west, text=cInk] at (axis cs:1.05,0.65) {نصف شدن در هر نوسان};
+  \end{axis}
+\end{tikzpicture}}
+\end{document}

@@ -61,8 +61,18 @@
 % in every "می‌شود" — by a space glyph + negative kern, so copied text lost it.
 % 8204 (=U+200C) makes it keep the font's own zero-width ZWNJ glyph instead;
 % Vazirmatn has one, so the copied text keeps the ZWNJ. Same layout either way.
-\babelfont{rm}[Renderer=Node, RawFeature={invisible=8204}, Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]{Vazirmatn}
-\babelfont{sf}[Renderer=Node, RawFeature={invisible=8204}, Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]{Vazirmatn}
+% Glyph fallback (added 2026-11-14): Vazirmatn has no Greek capital omega (U+03A9)
+% and no arrows (U+2190, U+2192), so "[4 Ω]{.ltr}" printed as "4 " with the ohm sign
+% silently missing. Characters the body font lacks are taken from Latin Modern
+% Roman, then Latin Modern Math (both in TeX Live: packages lm and lm-math).
+% TeX Gyre Termes X added 2026-12-05: none of Vazirmatn, LM Roman or LM Math
+% has U+207B (superscript minus), so units written with Unicode superscripts
+% printed wrong -- "cm⁻¹" came out as "cm¹", turning a reciprocal into a positive
+% power. Termes X carries U+207A/B and the superscript digits; it is in the
+% newtx package (tools/tex-packages.txt).
+\directlua{luaotfload.add_fallback("bodyfallback", {"[TeXGyreTermesX-Regular.otf]:mode=node;", "[lmroman10-regular.otf]:mode=node;", "[latinmodern-math.otf]:mode=node;"})}
+\babelfont{rm}[Renderer=Node, RawFeature={invisible=8204;fallback=bodyfallback}, Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]{Vazirmatn}
+\babelfont{sf}[Renderer=Node, RawFeature={invisible=8204;fallback=bodyfallback}, Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]{Vazirmatn}
 
 % Pandoc's LaTeX template makes U+200C active and expands it to
 % \zerowidthnonjoiner = \discretionary{-}{}{\kern.03em}: the join is broken by
@@ -92,7 +102,19 @@
 % enable it globally; Quarto's Highlighting/Verbatim then wraps instead of
 % overflowing the text width. breakanywhere allows breaking long unbroken tokens.
 \usepackage{fvextra}
-\fvset{breaklines=true, breakanywhere=true}
+% \footnotesize gives about 80 characters per line, so code and program output
+% kept within 79 columns print without wrapping.
+% Measured 2026-11-14: fontspec's Scale=MatchLowercase enlarges Latin Modern Mono by
+% about 22 % to match Vazirmatn's large x-height, so \footnotesize code printed at
+% 11 pt (about 75 characters per line; 78-column output wrapped, and inside example
+% boxes only about 72 fitted). \scriptsize gives about 9.8 pt: 78 columns fit
+% everywhere, including example boxes.
+\fvset{breaklines=true, breakanywhere=true, fontsize=\scriptsize}
+% A document without highlighted code (e.g. an appendix drafted alone) has no
+% Highlighting environment: redefine it only when Pandoc has defined it.
+\ifcsname Highlighting\endcsname
+\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\scriptsize,breaklines=true,breakanywhere=true}
+\fi
 
 % Graphical front cover as PAGE 1. \AtBeginDocument injects it BEFORE \maketitle
 % (Quarto's include-before-body runs AFTER the title page, which would make the
@@ -101,9 +123,22 @@
 % Skipped when cover/cover.pdf does not exist (build it from cover/cover.tex with
 % `python tools/build_cover.py`, or drop in your own one-page PDF).
 \usepackage{pdfpages}
-\IfFileExists{cover/cover.pdf}{%
-  \AtBeginDocument{\includepdf[fitpaper=true]{cover/cover.pdf}}%
+% tools/build_volume.py sets BOOK_VOLUME=N: a volume then gets cover/cover-volN.pdf.
+\edef\BookVolume{\directlua{tex.sprint(os.getenv('BOOK_VOLUME') or '')}}
+\def\BookCover{cover/cover.pdf}
+\ifx\BookVolume\empty\else
+  \IfFileExists{cover/cover-vol\BookVolume.pdf}{\edef\BookCover{cover/cover-vol\BookVolume.pdf}}{}
+\fi
+\IfFileExists{\BookCover}{%
+  \AtBeginDocument{\includepdf[fitpaper=true]{\BookCover}}%
 }{}
+
+% --- Line breaking ------------------------------------------------------------
+% Persian prose with unbreakable LTR islands ([stage gates]{.ltr}, units) can
+% leave a justified line a few points too long. Extra stretch for those lines
+% only (TeX uses it as a last resort) removes the overfull lines that
+% tools/check_overflow.py reports, without changing well-set paragraphs.
+\setlength{\emergencystretch}{3em}
 
 % --- Table of contents: number column width (RTL) ----------------------------
 % In the RTL ToC, multi-part section numbers (e.g. "78.10") are wider than the
@@ -112,9 +147,19 @@
 % never overlap. (Tune the widths if your numbering grows wider than NN.NN.)
 % ToC display depth (chapter+section only) is controlled by `toc-depth` in
 % _quarto.yml, which Quarto emits as \setcounter{tocdepth}{..} after this file.
-\DeclareTOCStyleEntry[numwidth=2.8em]{tocline}{chapter}
-\DeclareTOCStyleEntry[numwidth=3.6em]{tocline}{section}
-\DeclareTOCStyleEntry[numwidth=4.4em]{tocline}{subsection}
+% The subsubsection entry exists because a SINGLE-CHAPTER draft numbers the
+% chapter 1 and so reaches four components (1.4.2.2) at lesson level, which
+% overran the default slot by 23 pt and was reported as an overflow in
+% every chapter draft. Harmless when the
+% level is not printed, so it is kept unconditionally.
+% The page-number box must hold four digits once the whole book passes 999
+% pages (the Part II full build put 109 ToC numbers 6 pt past the margin);
+% the right indent stays wider than that box so titles do not run into it.
+\DeclareTOCStyleEntry[numwidth=2.8em,pagenumberwidth=2.5em,rightindent=3.3em]{tocline}{chapter}
+\DeclareTOCStyleEntry[numwidth=3.6em,pagenumberwidth=2.5em,rightindent=3.3em]{tocline}{section}
+\DeclareTOCStyleEntry[numwidth=4.4em,pagenumberwidth=2.5em,rightindent=3.3em]{tocline}{subsection}
+\DeclareTOCStyleEntry[numwidth=5.2em,pagenumberwidth=2.5em,rightindent=3.3em]{tocline}{subsubsection}
+\DeclareTOCStyleEntry[pagenumberwidth=2.5em,rightindent=3.3em]{part}{part}
 
 % --- Code blocks render LEFT-TO-RIGHT (English code). -----------------------
 % Handled in theme/ltr.lua: each code block is wrapped from the OUTSIDE in the
@@ -135,3 +180,204 @@
 % unicode-math is optional; enable only if a specific math font is required.
 % \usepackage{unicode-math}
 % \setmathfont{Latin Modern Math}
+
+% --- Sub-headings inside a lesson (#####) -------------------------------------
+% A lesson is broken by short descriptive headings (templates/long-chapter/). KOMA sets
+% \paragraph as a run-in heading, which hides the structure the reader needs:
+% give it its own line. Headings above this level are unchanged.
+\RedeclareSectionCommand[runin=false, indent=0pt,
+  beforeskip=1.1\baselineskip plus .2\baselineskip minus .1\baselineskip,
+  afterskip=.25\baselineskip]{paragraph}
+\definecolor{bookheading}{HTML}{1F5FA8}
+\addtokomafont{paragraph}{\normalsize\bfseries\color{bookheading}}
+
+% --- Box colours by meaning ---------------------------------------------
+% Quarto draws callout-important in alarm red with "!" and callout-caution with
+% a flame. The book uses them for «ایده اصلی» (take-away) and «عمیق‌تر» /
+% «مرز دانش» (optional depth), which are not warnings: violet with a star, and
+% grey with a magnifier. Warnings stay orange (callout-warning).
+\AtBeginDocument{%
+  \definecolor{quarto-callout-important-color}{HTML}{6250D6}%
+  \definecolor{quarto-callout-important-color-frame}{HTML}{6250D6}%
+  \definecolor{quarto-callout-caution-color}{HTML}{6B7280}%
+  \definecolor{quarto-callout-caution-color-frame}{HTML}{8A919C}%
+  \ifcsname faExclamation\endcsname\renewcommand{\faExclamation}{\faStar}\fi
+  \ifcsname faFire\endcsname\renewcommand{\faFire}{\faSearchPlus}\fi
+}
+
+% --- No split words in Persian text (2026-12-10) -------------------------------
+% Persian does not hyphenate, but TeX could still break «می‌گوییم» at its ZWNJ and
+% print «می-» at the end of a line (78 times in one volume). A very high penalty
+% keeps such a break as the last resort before text runs into the margin;
+% \emergencystretch (3em, above) lets the spaces of a difficult line open instead.
+\AtBeginDocument{\hyphenpenalty=9999 }
+
+% --- No split formulas in a line of text (2026-12-11) ---------------------------
+% An inline formula broken after "=" or "-" goes on at the RIGHT of the next line,
+% in the middle of right-to-left text, and is read in the wrong order. Never
+% break there; \tolerance=9999 lets the line before it be loose instead of
+% running into the margin. Measured on one chapter: 16 broken formulas before, 4 in
+% tables after, no new overfull line, four loose lines.
+\AtBeginDocument{\relpenalty=10000 \binoppenalty=10000 \tolerance=9999 }
+
+% --- A box that is a few points too tall for the page -----------------------------
+% tcolorbox then moved the WHOLE box to the next page and left up to half a page
+% empty (and the heading before it alone). Splitting a little earlier leaves at least
+% one line for the next page, so the box is split instead. Tested at 17 heights.
+\makeatletter
+\AtBeginDocument{\@ifundefined{tcbset}{}{\tcbset{shrink break goal=1.3\baselineskip}}}
+\makeatother
+
+% --- Room for a heading and the box that follows it (theme/heading-box.lua) -----
+\makeatletter
+\newcommand{\bookneedspace}[1]{\par\penalty-100
+  \begingroup\setlength{\dimen@}{#1}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+\makeatother
+
+% --- A long table never leaves an empty header on the next page (2026-12-11) ---
+% Pandoc gives a table a bottom rule only as the LAST foot. If the last row filled
+% the page, that rule alone moved on, under a repeated header with no rows. With
+% the same rule as foot of every page, the room for it is always reserved, and a
+% table that continues is also closed neatly at the bottom of each page.
+\makeatletter
+\AtBeginDocument{\@ifpackageloaded{longtable}{%
+  \def\endlastfoot{%
+    \LT@echunk
+    \setbox\LT@lastfoot\box\z@
+    \ifvoid\LT@foot \setbox\LT@foot\copy\LT@lastfoot \fi
+    \LT@get@widths
+    \LT@bchunk}}{}}
+\makeatother
+
+% --- Short tables stay whole; a long one never leaves a lone row (2026-12-11) ---
+% Each table writes its number of rows to the .aux file. On the next pass a table
+% of up to six rows is not split at all, and a longer one keeps its first two and
+% its last two rows together. Tested on 120 random tables: 16 lone rows before, 0
+% after, no row lost.
+\makeatletter
+\newcount\book@ltrow
+% tables with fewer rows than this stay whole; set it lower before tables with tall rows
+\newcount\bookwholetable \bookwholetable=7\relax
+\def\book@ltstar{\def\crcr{\LT@crcr\noalign{\nobreak}}\let\cr\crcr\LT@t@bularcr}
+\def\book@ltchoose{%
+  \global\let\book@ltnext\LT@t@bularcr
+  \@ifundefined{book@lt@\romannumeral\c@LT@tables}{%
+    \ifnum\book@ltrow=\@ne \global\let\book@ltnext\book@ltstar \fi}{%
+    \count@=\csname book@lt@\romannumeral\c@LT@tables\endcsname\relax
+    \ifnum\book@ltrow<\count@
+      \ifnum\count@<\bookwholetable \global\let\book@ltnext\book@ltstar \fi
+      \ifnum\book@ltrow=\@ne \global\let\book@ltnext\book@ltstar \fi
+      \advance\count@-\@ne
+      \ifnum\book@ltrow=\count@ \global\let\book@ltnext\book@ltstar \fi
+    \fi}}
+\AtBeginDocument{\@ifpackageloaded{longtable}{%
+  \protected\def\LT@tabularcr{\relax\iffalse{\fi\ifnum0=`}\fi
+    \global\advance\book@ltrow\@ne
+    \@ifstar{\book@ltstar}{\book@ltchoose\book@ltnext}}%
+  \let\book@endlastfoot\endlastfoot
+  \def\endlastfoot{\book@endlastfoot\noalign{\global\book@ltrow\z@}}}{}}
+\AddToHook{env/longtable/after}{\if@filesw
+  \immediate\write\@auxout{\gdef\expandafter\string\csname book@lt@\romannumeral\c@LT@tables\endcsname{\the\book@ltrow}}\fi}
+\makeatother
+
+% --- A heading moves with the table that follows it (2026-12-11) ----------------
+% If a table directly after a heading does not fit and goes to the next page, the
+% heading (or the run of headings) is marked in the .aux file, and on the next pass
+% the page is broken before it. Tested: 20 headings left alone before, 0 after.
+% The mark holds the room there was: if the text above has moved since and there is
+% more room now, the page is not broken (it left pages almost empty). Tested on 480
+% tables with text moving between passes: 22 half-empty pages before, 3 after.
+\makeatletter
+\newcount\book@hdrun
+\newif\ifbook@ltafterhead
+\newif\ifbook@rerun
+\def\book@hdmark#1#2{\if@filesw\immediate\write\@auxout{\gdef\expandafter\string\csname book@hdbreak@#1\endcsname{#2}}\fi}
+% On an empty page \pagegoal is \maxdimen: use \vsize, or the sum below overflows.
+\def\book@hdstart{\if@nobreak\else
+  \global\advance\book@hdrun\@ne \par
+  \begingroup \dimen@\ifdim\pagegoal=\maxdimen \vsize\else\pagegoal\fi \advance\dimen@-\pagetotal
+  \xdef\book@hdroom{\the\dimen@}\let\book@hdgo\@empty
+  \ifcsname book@hdbreak@\romannumeral\book@hdrun\endcsname
+    \edef\book@hdold{\csname book@hdbreak@\romannumeral\book@hdrun\endcsname}%
+    \book@hdmark{\romannumeral\book@hdrun}{\book@hdold}%
+    \ifdim\dimen@>\dimexpr\book@hdold+.5\p@\relax\else\let\book@hdgo\newpage\fi
+  \fi \expandafter\endgroup\book@hdgo\fi}
+\def\book@ltpush{\ifbook@ltafterhead
+  \global\book@reruntrue \book@hdmark{\romannumeral\book@hdrun}{\book@hdroom}\fi}
+\AtBeginDocument{\@ifpackageloaded{longtable}{%
+  \let\book@LTstart\LT@start
+  \def\LT@start{\let\book@vfil\vfil
+    \def\vfil{\let\vfil\book@vfil\book@ltpush\vfil}%
+    \book@LTstart \let\vfil\book@vfil}}{}}
+\AddToHook{cmd/section/before}{\book@hdstart}
+\AddToHook{cmd/subsection/before}{\book@hdstart}
+\AddToHook{cmd/subsubsection/before}{\book@hdstart}
+\AddToHook{cmd/paragraph/before}{\book@hdstart}
+\AddToHook{cmd/subparagraph/before}{\book@hdstart}
+\AddToHook{env/longtable/begin}{\if@nobreak\global\book@ltafterheadtrue\else\global\book@ltafterheadfalse\fi}
+\AddToHook{env/longtable/after}{\global\@nobreakfalse}
+\AtEndDocument{\ifbook@rerun
+  \@latex@warning@no@line{Label(s) may have changed. Rerun to get cross-references right}\fi}
+\makeatother
+
+% --- A figure after a long table keeps its place on the page (2026-12-11) ------
+% On a page that already has a figure at the top, longtable left LaTeX's record of
+% the free height (\@colroom) at the full page height. The next figure was then
+% placed below the page edge and lost its caption. \vsize holds the true height.
+\makeatletter
+\AddToHook{env/longtable/after}{\global\@colroom\vsize}
+\makeatother
+
+% --- The reference list is English: set it left-to-right (2026-12-11) ----------
+% Entries of an English bibliography print in Latin script. In a right-to-left paragraph
+% the final full stop landed on the wrong side, and a web address that wrapped was
+% cut in two with its halves in the wrong order. The page itself still runs from
+% right to left, so the hanging indent is taken off \rightmargin.
+\AtBeginDocument{\ifcsname CSLReferences\endcsname
+  \renewenvironment{CSLReferences}[2]%
+   {\begin{otherlanguage}{english}\begin{list}{}{%
+      \setlength{\itemindent}{0pt}\setlength{\leftmargin}{0pt}%
+      \setlength{\rightmargin}{0pt}\setlength{\parsep}{0pt}%
+      \ifodd #1\relax
+        \setlength{\rightmargin}{\cslhangindent}\setlength{\itemindent}{-1\cslhangindent}%
+      \fi
+      \setlength{\itemsep}{#2\baselineskip}}}%
+   {\end{list}\end{otherlanguage}}\fi}
+
+% --- Greek letters inside \mathrm (2026-12-11) --------------------------------
+% \mathrm uses the text font, and Vazirmatn has no mathematical Greek: the mu of
+% $\mathrm{\mu m}$ and the Omega of $\mathrm{k\Omega}$ vanished without an error,
+% so "25 µm" printed as "25 m". When an upright alphabet is active (\fam >= 0) the
+% letter now comes, upright, from the mathematics font; elsewhere nothing changes.
+\makeatletter
+\newcommand*{\book@greek}[2]{% name, upright code point
+  \expandafter\let\csname book@it@#1\expandafter\endcsname\csname #1\endcsname
+  \expandafter\Umathchardef\csname book@up@#1\endcsname=0 \symoperators "#2\relax
+  \expandafter\protected\expandafter\edef\csname #1\endcsname{%
+    \noexpand\ifnum\noexpand\fam<0
+      \expandafter\noexpand\csname book@it@#1\endcsname
+    \noexpand\else
+      \expandafter\noexpand\csname book@up@#1\endcsname
+    \noexpand\fi}}
+\AtBeginDocument{%
+  \@for\book@g:=alpha/03B1,beta/03B2,gamma/03B3,delta/03B4,epsilon/03F5,varepsilon/03B5,%
+    zeta/03B6,eta/03B7,theta/03B8,kappa/03BA,lambda/03BB,mu/03BC,nu/03BD,xi/03BE,%
+    pi/03C0,rho/03C1,sigma/03C3,tau/03C4,phi/03D5,varphi/03C6,chi/03C7,psi/03C8,%
+    omega/03C9,Gamma/0393,Delta/0394,Theta/0398,Lambda/039B,Xi/039E,Pi/03A0,%
+    Sigma/03A3,Phi/03A6,Psi/03A8,Omega/03A9\do{%
+    \expandafter\book@greek@split\book@g\@nil}}
+\def\book@greek@split#1/#2\@nil{\book@greek{#1}{#2}}
+\makeatother
+
+% --- No stretched formulas in a line of text -----------------------
+% TeX lets the space around "=" grow as much as the space between words, so a
+% loose line printed "v    =    2.65". Only the spaces between words may grow.
+\AtBeginDocument{\thickmuskip=5mu \medmuskip=4mu minus 4mu }
+
+% --- Part pages ----------------------------------------------------
+% The titles of the Parts carry their own number («بخش ۱: ...»), so the automatic
+% «بخش I» above the title and the Roman number in the contents are left out.
+\renewcommand*{\partformat}{}
+\renewcommand*{\partheademptypage}{}
+\renewcommand*{\addparttocentry}[2]{\addtocentrydefault{part}{}{#2}}

@@ -15,15 +15,20 @@ You write nothing extra for this: it follows from the section labels.
 
 ```powershell
 winget install Microsoft.DotNet.SDK.10     # once
+# once: Visual Studio or its Build Tools, with "Desktop development with C++"
+# once: Windows Settings > Developer Mode > On (the test installs the app for a minute)
 python tools\build_all.py --windows-app    # every edition and the app
 python tools\build_app.py                  # only the app, from the website already in _book\
 ```
 
 | Result | What it is |
 |---|---|
-| `_app\run\<exe>.exe` | the app; double-click it to try it |
+| `_app\run\` | the app, unpacked; it starts only when installed (section 4) |
 | `_app\<exe>_<version>.msix` | the package you upload |
 | `_app\shots\` | a picture of the top of every page, large enough for the Store page |
+
+During the test a window with several pages is open for about a minute: do not minimise or
+close it. The test installs the app under another name, so your own copy and notes are safe.
 
 The build opens every page in the finished app and **fails** if a page asks for the internet,
 an equation or a picture is missing, the Persian font is not used, or a script reports an
@@ -52,7 +57,7 @@ The package needs no certificate of yours: the Store signs it. In the submission
 | Properties | category *Books & reference*; the **privacy policy address** (below) |
 | Age ratings | the questionnaire |
 | Store listing | language **Persian**; texts to fill in: `app/store/listing.md`; description; at least one screenshot (PNG, 1366 x 768 or larger): choose from `_app\shots\` or take your own, with the study panel open |
-| Submission options | the reason for `runFullTrust`, for example: *"This is a classic desktop (Win32) application packaged as MSIX. It shows a book stored inside the package in a WebView2 control. runFullTrust is needed only to start the desktop process; the app changes no system settings and sends no data."* |
+| Submission options | nothing about capabilities: the app asks for none. If the page still asks about `runFullTrust`, an old package is in the submission: remove it |
 
 **Privacy policy.** The Store asks every desktop program for one, also if it collects nothing.
 `site/privacy.html` is ready for it: fill in the two `@@…@@` places, and it is published with the
@@ -67,11 +72,9 @@ true for your book:
 
 ## 4. Check the package before the first submission
 
-`_app\run\<exe>.exe` runs the same files without installing them. Two more checks need rights
-that the build does not ask for:
+The build has already opened every page in the installed app. Two more checks are yours:
 
-- **As an installed app.** Turn on *Developer Mode* in Windows Settings, then
-  `Add-AppxPackage -Register _app\run\AppxManifest.xml`. Start it from the Start menu, write a
+- **As a reader.** `Add-AppxPackage -Register _app\run\AppxManifest.xml`. Start it from the Start menu, write a
   note, close, open again. Remove it before the next build: right-click > Uninstall.
 - **Microsoft's own check** (part of the Windows SDK), in a PowerShell window opened as
   administrator:
@@ -85,12 +88,19 @@ on a section that no longer exists is still shown in the panel.
 
 ## 6. How it works, and what it does not do
 
-- `app/shell/` is the window: .NET Framework 4.8 (part of Windows) and WebView2 (part of
-  Windows 11 and of almost every Windows 10; if it is missing the app says so and offers the
-  download). One package serves x64, x86 and ARM64, from Windows 10 version 2004.
+- `app/shell/` is the window: a UWP app in C#, compiled to one native program (readers need no
+  .NET). It runs in the Windows app sandbox and asks for no capability. It shows the pages with
+  WebView2 (part of Windows 11 and of almost every Windows 10; if it is missing the app says so
+  and offers the download) through WinUI 2, which the Store installs by itself.
+- The package is for x64, from Windows 10 version 2004. Windows 11 on ARM64 runs x64 programs;
+  32-bit Windows 10 and Windows 10 on ARM64 are not served.
+- Windows ends a UWP app as soon as its window closes. So every change to progress, bookmarks
+  and notes is written at once to `study.json` in the app's own folder.
 - `app/web/` is the study layer. MathJax is downloaded once into `.tools/`, at a fixed version
   with a checksum, and only the parts the book uses go into the app.
 - A page cannot reach the internet even by mistake: the window refuses every such request.
+- **Printing is not possible**: WebView2 has it switched off in UWP apps. Readers who want paper
+  use the PDF.
 - Not included: moving notes to another computer, a dark theme, selling inside the app. A
   price is set in Partner Center, not here.
 - CI does not build the app; it tests the rules (`tools/tests/test_app.py`).

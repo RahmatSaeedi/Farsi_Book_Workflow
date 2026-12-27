@@ -2,7 +2,9 @@
    reading", text size, and answers that stay closed until the reader asks.
    tools/build_app.py adds it to every page, after study-index.js, which holds
      BOOK = {title, pages: [{href, title, sections: [{id, title}]}]}.
-   Everything is kept on this computer only, in localStorage. */
+   Everything is kept on this computer only: in localStorage, and through the app's
+   window (Program.cs, class Saved) in a file, because Windows ends the app the moment
+   its window closes, before the browser part has written localStorage to the disk. */
 (function () {
   "use strict";
   const STORE = "study.v1";                    // never rename: readers' notes live here
@@ -13,6 +15,10 @@
   const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 
   // ---- what the reader did -------------------------------------------------
+  if (window.studySaved && !sessionStorage.getItem("study.restored")) {   // once per start of the app
+    localStorage.setItem(STORE, window.studySaved);
+    sessionStorage.setItem("study.restored", "1");
+  }
   function load() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { /* damaged: start again */ }
@@ -21,7 +27,9 @@
   function change(edit) {                      // read again first: a second window may be open
     const s = load();
     edit(s);
-    localStorage.setItem(STORE, JSON.stringify(s));
+    const text = JSON.stringify(s);
+    localStorage.setItem(STORE, text);
+    if (window.chrome && chrome.webview) chrome.webview.postMessage(text);
     return s;
   }
 

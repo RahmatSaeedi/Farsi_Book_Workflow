@@ -95,7 +95,7 @@ EPUB (the later steps then have nothing to do, so pass `--no-kindle --no-verify`
 | Java | 25 LTS (Temurin JRE, portable in `.tools/`) | runs epubcheck | `python tools/verify_epub.py --install-tools` |
 | epubcheck | 5.4.0 (in `.tools/`) | the validator the stores run | same command |
 | Kindle Previewer | 4.0.4 (optional; Windows/macOS) | Amazon's own conversion check | `winget install Amazon.KindlePreviewer` |
-| .NET SDK | 11.0 (optional; 10 is what setup installs) | the Windows app edition | `winget install Microsoft.DotNet.SDK.10` |
+| .NET SDK | 11.0 (optional; 10 is what setup installs) | the Windows app edition; it also needs the Visual C++ build tools and Developer Mode ([WINDOWS-APP.md](WINDOWS-APP.md)) | `winget install Microsoft.DotNet.SDK.10` |
 | Fonts | Vazirmatn (in `fonts/`), Latin Modern (TeX) | body, code, math | nothing to install |
 
 **Not needed:** a system-wide Vazirmatn install, a separate Pandoc (Quarto

@@ -91,6 +91,15 @@ def test_manifest_escapes_names():
     assert 'Version="1.2.3.0"' in text
 
 
+def test_the_app_asks_for_no_capability():
+    """Full trust would need Microsoft's approval, and the book promises to stay offline."""
+    text = app.manifest(app.settings(GOOD, "x"))
+    import xml.dom.minidom
+    names = {e.tagName for e in xml.dom.minidom.parseString(text).getElementsByTagName("*")}
+    assert not [n for n in names if "Capabilit" in n]
+    assert "FullTrust" not in text
+
+
 FINE = {"page": "a.html", "loaded": True, "blocked": [], "state": {
     "math": 3, "mathDone": 3, "mathErrors": 0, "font": True, "brokenImages": [], "sections": 2, "expected": 2,
     "search": 9, "problems": []}}

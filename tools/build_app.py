@@ -5,14 +5,15 @@
     python tools/build_app.py --no-test  # do not open every page in the finished app
 
 It needs the website in _book/ (tools/build_all.py, or `quarto render --to html`),
-Windows and the .NET SDK. Settings: app/app.yml. Publishing: docs/WINDOWS-APP.md.
+Windows with Developer Mode on, the .NET SDK and the Visual C++ build tools.
+Settings: app/app.yml. Publishing: docs/WINDOWS-APP.md.
 
-  _app/run/<exe>.exe           the app: start it here to try it
+  _app/run/                    the app, unpacked; a UWP app starts only when installed
   _app/<exe>_<version>.msix    the package to upload in Partner Center
   _app/shots/                  a picture of the top of every page, from the test
 
 Steps: copy the website and make it work without internet (MathJax and the fonts go
-into the app); compile the window (app/shell); draw the icons; pack; then open every
+into the app); compile the window (app/shell, a sandboxed UWP app); draw the icons; pack; then open every
 page in the finished app and fail if one asks for the internet, loses an equation or
 a picture, or does not show the Persian font.
 """
@@ -29,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
@@ -402,23 +404,37 @@ def compile_shell(cfg: dict, ico: str) -> None:
     dotnet = shutil.which("dotnet")
     if not dotnet or not run([dotnet, "--list-sdks"]).strip():
         fail("the .NET SDK is missing: winget install Microsoft.DotNet.SDK.10")
+    # the native compiler finds the Visual C++ linker through vswhere.exe
+    installer = os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Microsoft Visual Studio", "Installer")
+    if not os.path.exists(os.path.join(installer, "vswhere.exe")):
+        fail("the Visual C++ build tools are missing: install Visual Studio (or its Build Tools) "
+             "with \"Desktop development with C++\"")
     # environment variables, because a name may hold characters MSBuild's command line splits on
     env = dict(os.environ, APP_NAME=cfg["name"], APP_EXE=cfg["exe"], APP_VERSION=cfg["version"] + ".0",
-               APP_ICON=ico, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1", DOTNET_CLI_UI_LANGUAGE="en")
-    run([dotnet, "build", os.path.join(APP, "shell", "StudyGuide.csproj"), "-c", "Release", "-o", RUN], env)
-    for extra in glob.glob(os.path.join(RUN, "*.xml")) + glob.glob(os.path.join(RUN, "*Wpf.dll")):
-        os.remove(extra)                          # API documentation and an unused half of WebView2
+               APP_ICON=ico, PATH=os.environ["PATH"] + os.pathsep + installer, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1", DOTNET_CLI_UI_LANGUAGE="en")
+    run([dotnet, "publish", os.path.join(APP, "shell", "StudyGuide.csproj"), "-c", "Release", "-o", RUN], env)
+    for extra in ("WebView2Loader.dll", cfg["exe"] + ".dll.config"):      # only classic programs use them
+        if os.path.exists(os.path.join(RUN, extra)):
+            os.remove(os.path.join(RUN, extra))
+    # Microsoft's certification kit looks for the descriptions of the libraries beside the program
+    shutil.copy2(nuget("Microsoft.Web.WebView2", "lib", "Microsoft.Web.WebView2.Core.winmd"), RUN)
+    shutil.copy2(nuget("Microsoft.UI.Xaml", "lib", "uap10.0", "Microsoft.UI.Xaml.winmd"), RUN)
+
+
+def nuget(package: str, *path: str) -> str:
+    """A file of a NuGet package that the project restored; the path may hold a *."""
+    assets = json.loads(read(os.path.join(APP, "shell", "obj", "project.assets.json")))
+    versioned = next(k for k in assets["libraries"] if k.startswith(package + "/"))
+    for folder in assets["packageFolders"]:
+        found = glob.glob(os.path.join(folder, versioned.lower(), *path))
+        if found:
+            return found[0]
+    fail(f"{path[-1]} was not found in the NuGet package {versioned}")
 
 
 def sdk_tool(name: str) -> str:
     """makeappx/makepri from the NuGet package that the project restored."""
-    assets = json.loads(read(os.path.join(APP, "shell", "obj", "project.assets.json")))
-    package = next(k for k in assets["libraries"] if k.startswith("Microsoft.Windows.SDK.BuildTools/"))
-    for folder in assets["packageFolders"]:
-        found = glob.glob(os.path.join(folder, package.lower(), "bin", "*", "x64", name))
-        if found:
-            return found[0]
-    fail(f"{name} was not found in the NuGet package {package}")
+    return nuget("Microsoft.Windows.SDK.BuildTools", "bin", "*", "x64", name)
 
 
 def manifest(cfg: dict) -> str:
@@ -480,14 +496,36 @@ def judge(results: list[dict], pages: int) -> list[str]:
     return bad
 
 
+def try_app(*args: str) -> str:
+    return run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                os.path.join(APP, "shell", "try-app.ps1"), *args])
+
+
 def test(cfg: dict, pages: int) -> None:
-    report = os.path.join(OUT, "test-report.json")
-    p = subprocess.run([os.path.join(RUN, cfg["exe"] + ".exe"), "--test", report, os.path.join(OUT, "shots")],
-                       timeout=60 + 30 * pages)
-    if p.returncode != 0:
-        error = report + ".error.txt"
-        fail("the app could not test itself: " + (read(error) if os.path.exists(error) else f"exit {p.returncode}"))
-    results = json.loads(read(report))
+    """Install the app for a moment under another identity, so that an installed copy
+    of the book and its notes are never touched, and let it open every page."""
+    trial = dict(cfg, identity_name=cfg["exe"][:40] + ".BuildTest", name=cfg["name"] + " (test)")
+    real = os.path.join(RUN, "AppxManifest.xml")
+    write(real, manifest(trial))
+    try:
+        family = try_app("-Folder", RUN, "-Name", trial["identity_name"], "-Argument", "--test").split()[0]
+        state = os.path.join(os.environ["LOCALAPPDATA"], "Packages", family, "LocalState", "test")
+        report, error = os.path.join(state, "report.json"), os.path.join(state, "error.txt")
+        end = time.monotonic() + 60 + 30 * pages
+        while not os.path.exists(report):
+            if os.path.exists(error):
+                fail("the app could not test itself: " + read(error))
+            if time.monotonic() > end:
+                fail("the app did not finish its test (was its window minimised or closed?)")
+            time.sleep(.2)
+        results = json.loads(read(report))
+        shutil.copy2(report, os.path.join(OUT, "test-report.json"))
+        os.makedirs(os.path.join(OUT, "shots"))
+        for shot in glob.glob(os.path.join(state, "*.png")):
+            shutil.copy2(shot, os.path.join(OUT, "shots"))
+    finally:
+        try_app("-Name", trial["identity_name"], "-Remove")
+        write(real, manifest(cfg))
     bad = judge(results, pages)
     if bad:
         fail("the finished app has faults:\n  " + "\n  ".join(bad))
@@ -526,7 +564,7 @@ def main() -> int:
     if not args.no_test:
         test(cfg, pages)
     shutil.rmtree(os.path.join(OUT, "work"))
-    print(f"\n  try it:  _app\\run\\{cfg['exe']}.exe")
+    print("\n  try it:  Add-AppxPackage -Register _app\\run\\AppxManifest.xml   (then the Start menu)")
     print(f"  upload:  {os.path.relpath(package, ROOT)}  ({os.path.getsize(package) / 2**20:.1f} MB)")
     left = placeholders(cfg)
     if left:

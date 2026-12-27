@@ -472,10 +472,15 @@ def judge(results: list[dict], pages: int) -> list[str]:
     bad = []
     if len(results) != pages:
         bad.append(f"{len(results)} of {pages} pages were opened")
+    if results and not any(r["links"] for r in results):
+        bad.append("no link to the first page was found to click")
     for r in results:
         s, say = r["state"], lambda text: bad.append(f"{r['page']}: {text}")
         if r["blocked"]:
             say("asked for the internet: " + ", ".join(sorted(set(r["blocked"]))[:3]))
+        for link in r["links"]:
+            if link["got"] != link["to"]:
+                say(f"a click on the link to {link['to']} did not open it")
         if not r["loaded"] or not s:
             say("did not finish loading")
             continue
@@ -530,6 +535,7 @@ def test(cfg: dict, pages: int) -> None:
     if bad:
         fail("the finished app has faults:\n  " + "\n  ".join(bad))
     print(f"opened {len(results)} pages in the app: {sum(r['state']['mathDone'] for r in results)} equations set, "
+          f"{sum(len(r['links']) for r in results)} links to a first page clicked, "
           "no page asked for the internet, no script errors, no missing pictures")
 
 

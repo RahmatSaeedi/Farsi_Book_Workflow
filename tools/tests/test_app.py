@@ -100,7 +100,8 @@ def test_the_app_asks_for_no_capability():
     assert "FullTrust" not in text
 
 
-FINE = {"page": "a.html", "loaded": True, "blocked": [], "state": {
+FINE = {"page": "a.html", "loaded": True, "blocked": [],
+        "links": [{"to": "https://book.example/index.html", "got": "https://book.example/index.html"}], "state": {
     "math": 3, "mathDone": 3, "mathErrors": 0, "font": True, "brokenImages": [], "sections": 2, "expected": 2,
     "search": 9, "problems": []}}
 
@@ -110,6 +111,7 @@ def test_judge_accepts_a_good_page():
 
 
 @pytest.mark.parametrize("fault", [
+    {"links": []}, {"links": [{"to": "https://book.example/index.html", "got": None}]},
     {"blocked": ["https://x/"]}, {"loaded": False}, {"state": None}, {"mathDone": 2}, {"mathErrors": 1},
     {"font": False}, {"brokenImages": ["a.svg"]}, {"sections": 1}, {"search": 0}, {"problems": ["e"]}])
 def test_judge_sees_the_fault(fault):

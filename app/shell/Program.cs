@@ -45,6 +45,15 @@ namespace StudyGuide
                 && u.Scheme == "https" && u.Host == Host;
         }
 
+        public static string FirstPage(string uri)
+        {
+            if (!IsLocal(uri)) return uri;
+            var u = new UriBuilder(uri);
+            if (!u.Path.EndsWith("/")) return uri;
+            u.Path += "index.html";
+            return u.Uri.AbsoluteUri;
+        }
+
         // Shared by the reader's window and the test, so the test sees the same rules.
         public static async Task Prepare(WebView2 view, Action<string> blocked)
         {
@@ -58,6 +67,15 @@ namespace StudyGuide
             s.IsGeneralAutofillEnabled = false;
             s.IsReputationCheckingRequired = false;  // only the book's own files are shown
             core.SetVirtualHostNameToFolderMapping(Host, Content, CoreWebView2HostResourceAccessKind.Deny);
+            // The book's title and, once Quarto's script has run, every link to a first page
+            // name only a folder. A web server answers with its index.html; here nobody does.
+            core.NavigationStarting += (o, e) =>
+            {
+                var page = FirstPage(e.Uri);
+                if (page == e.Uri) return;
+                e.Cancel = true;
+                core.Navigate(page);
+            };
             core.PermissionRequested += (o, e) =>
             {
                 // the only permission the book needs: its "copy" buttons
@@ -253,9 +271,31 @@ namespace StudyGuide
                 using (var stream = await shot.OpenAsync(FileAccessMode.ReadWrite))
                     await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
                 var loaded = arrived.Task.IsCompleted && arrived.Task.Result;
+                var links = new List<string>();
+                await Click(view, "document.querySelector('.sidebar-title a')", links);
+                await Click(view, "[...document.querySelectorAll('a.sidebar-link')].find(a => a.pathname.endsWith('/'))", links);
                 results.Add("{\"page\":" + Quote(page) + ",\"loaded\":" + (loaded ? "true" : "false")
-                    + ",\"state\":" + state + ",\"blocked\":[" + string.Join(",", blocked.Select(Quote)) + "]}");
+                    + ",\"state\":" + state + ",\"blocked\":[" + string.Join(",", blocked.Select(Quote))
+                    + "],\"links\":[" + string.Join(",", links) + "]}");
             }
+        }
+
+        // Clicks a link as a reader would, and notes where it leads and what was opened.
+        static async Task Click(WebView2 view, string link, List<string> links)
+        {
+            var core = view.CoreWebView2;
+            var to = await core.ExecuteScriptAsync("(() => { const a = " + link
+                + "; if (!a) return null; window.left = true; const to = a.href; a.click(); return to; })()");
+            if (to == "null") return;
+            var got = "null";
+            for (var i = 0; i < 300 && got == "null"; i++)        // at most half a minute
+            {
+                await Task.Delay(100);
+                got = await core.ExecuteScriptAsync(
+                    "!window.left && window.study && document.readyState === 'complete' ? location.href : null");
+            }
+            var wanted = Quote(Book.FirstPage(JsonValue.Parse(to).GetString()));
+            links.Add("{\"to\":" + wanted + ",\"got\":" + got + "}");
         }
     }
 }
